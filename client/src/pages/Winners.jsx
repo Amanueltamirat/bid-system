@@ -16,9 +16,12 @@ import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { useAuth } from '../contexts/AuthContext';
 
 const Winners = () => {
   const { id } = useParams();
+
+  const { canViewReports } = useAuth()
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const printRef = useRef();
@@ -308,7 +311,7 @@ Procurement Team
                           </div>
 
                           {/* Action Buttons */}
-                          <div className="flex flex-wrap gap-2">
+                          {canViewReports && <div className="flex flex-wrap gap-2">
                             <button onClick={() => openNoteModal(winner)} className="px-4 py-2 bg-white border rounded-lg hover:bg-gray-100 text-sm flex items-center">
                               <ClipboardDocumentCheckIcon className="h-4 w-4 mr-2" /> Add Notes
                             </button>
@@ -321,7 +324,7 @@ Procurement Team
                             <button onClick={handlePrint} className="px-4 py-2 bg-white border rounded-lg hover:bg-gray-100 text-sm flex items-center">
                               <PrinterIcon className="h-4 w-4 mr-2" /> Print
                             </button>
-                          </div>
+                          </div>}
                         </div>
                       </motion.div>
                     )}

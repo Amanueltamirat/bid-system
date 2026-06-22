@@ -69,9 +69,9 @@ const Login = () => {
           {/* HIPAA Notice */}
           <div className="mb-6 p-3 bg-blue-50 rounded-lg border border-blue-200">
             <div className="flex items-start">
-              <ShieldCheckIcon className="h-5 w-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
+              <ShieldCheckIcon className="h-5 w-5 text-blue-600 mt-0.5 mr-2 shrink-0" />
               <p className="text-xs text-blue-800">
-                This system is HIPAA compliant. All activities are logged and monitored.
+                This system is HIPAA (Health Insurance Portability and Accountability Act) compliant. All activities are logged and monitored.
                 Unauthorized access is prohibited.
               </p>
             </div>

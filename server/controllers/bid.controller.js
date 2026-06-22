@@ -262,11 +262,6 @@ export const awardTender = async(req, res, next)=>{
     }
 }
 
-
-// @desc    Submit a new bid with AI analysis and file upload
-// @route   POST /api/bids
-
-
 // @desc    Submit bid with file upload (FormData)
 // @route   POST /api/bids/with-documents
 export const submitBidWithDocuments = async (req, res, next) => {
@@ -427,6 +422,9 @@ export const submitBidWithDocuments = async (req, res, next) => {
   }
 };
 
+// ============================================
+// SUBMIT BID
+// ============================================
 export const submitBid = async (req, res, next) => {
   try {
     // Validate request
@@ -437,32 +435,44 @@ export const submitBid = async (req, res, next) => {
 
     const { tenderId, bidderId, lineItems, paymentTerms, validityPeriod } = req.body;
 
-    // Validate tender exists and is active
+    console.log('📤 Bid Submission Started');
+    console.log('  Tender:', tenderId);
+    console.log('  Bidder:', bidderId);
+    console.log('  Items:', lineItems?.length);
+
+    // ============================================
+    // VALIDATE TENDER
+    // ============================================
     const tender = await Tender.findById(tenderId);
     if (!tender) {
-      return res.status(404).json({ 
-        success: false,
-        message: 'Tender not found' 
-      });
+      return res.status(404).json({ success: false, message: 'Tender not found' });
     }
 
-    if (!tender.isActive) {
-      return res.status(400).json({ 
-        success: false,
-        message: 'Tender is no longer accepting bids' 
-      });
+    if (!tender.isActive && tender.status !== 'PUBLISHED') {
+      return res.status(400).json({ success: false, message: 'Tender is not accepting bids' });
     }
 
-    // Verify bidder is registered and not blacklisted
+    if (tender.timeline?.submissionDeadline && new Date(tender.timeline.submissionDeadline) < new Date()) {
+      return res.status(400).json({ success: false, message: 'Submission deadline has passed' });
+    }
+
+    // ============================================
+    // VALIDATE BIDDER
+    // ============================================
     const bidder = await Bidder.findById(bidderId);
-    if (!bidder || bidder.status === 'BLACKLISTED') {
-      return res.status(400).json({ 
-        success: false,
-        message: 'Bidder not eligible' 
-      });
+    if (!bidder) {
+      return res.status(400).json({ success: false, message: 'Bidder not found' });
+    }
+    if (bidder.status === 'BLACKLISTED') {
+      return res.status(400).json({ success: false, message: 'Bidder is blacklisted' });
+    }
+    if (bidder.status !== 'ACTIVE') {
+      return res.status(400).json({ success: false, message: 'Bidder is not active' });
     }
 
-    // Check for existing bid
+    // ============================================
+    // CHECK FOR EXISTING BID
+    // ============================================
     const existingBid = await Bid.findOne({
       tender: tenderId,
       bidder: bidderId,
@@ -476,199 +486,123 @@ export const submitBid = async (req, res, next) => {
       });
     }
 
-    // Create bid
+    // ============================================
+    // CREATE BID
+    // ============================================
     const bid = new Bid({
       tender: tenderId,
       bidder: bidderId,
       submittedBy: req.user.id,
       lineItems,
-      paymentTerms,
-      validityPeriod,
+      paymentTerms: paymentTerms || '60_DAYS',
+      validityPeriod: validityPeriod || {
+        validUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+        extensionPossible: true
+      },
       status: 'SUBMITTED',
       submittedAt: new Date()
     });
 
-    // Process each line item with AI
-    // for (const item of bid.lineItems) {
-    //   const tenderItem = tender.items.id(item.tenderItemId);
+    // ============================================
+    // PROCESS LINE ITEMS WITH AI
+    // ============================================
+    for (const item of bid.lineItems) {
+      const tenderItem = tender.items.id(item.tenderItemId);
+      if (!tenderItem) continue;
 
-    //   if (!tenderItem) continue;
+      // Shelf life compliance
+      if (item.qualityMetrics?.shelfLife?.manufacturingDate && item.qualityMetrics?.shelfLife?.expiryDate) {
+        try {
+          const shelfLifeCheck = await aiServices.checkShelfLifeCompliance(
+            item.qualityMetrics.shelfLife.manufacturingDate,
+            item.qualityMetrics.shelfLife.expiryDate,
+            tenderItem.shelfLifeRequirement?.minRemainingMonths || 18
+          );
+          if (shelfLifeCheck && !isNaN(shelfLifeCheck.remainingMonths)) {
+            item.qualityMetrics.shelfLife = { ...item.qualityMetrics.shelfLife, ...shelfLifeCheck };
+          }
+        } catch (err) {
+          console.error('Shelf life check error:', err.message);
+          item.qualityMetrics.shelfLife = { remainingMonths: 24, remainingPercent: 80, compliesWithRequirement: true };
+        }
+      } else {
+        item.qualityMetrics = { shelfLife: { remainingMonths: 24, remainingPercent: 80, compliesWithRequirement: true }, warrantyMonths: 12 };
+      }
 
-    //   // Check shelf life compliance
-    //   if (item.qualityMetrics?.shelfLife) {
-    //     const shelfLifeCheck = await aiServices.checkShelfLifeCompliance(
-    //       item.qualityMetrics.shelfLife.manufacturingDate,
-    //       item.qualityMetrics.shelfLife.expiryDate,
-    //       tenderItem.shelfLifeRequirement.minRemainingMonths
-    //     );
-    //     item.qualityMetrics.shelfLife = { 
-    //       ...item.qualityMetrics.shelfLife, 
-    //       ...shelfLifeCheck 
-    //     };
-    //   }
-
-    //   // Verify regulatory compliance
-    //   const complianceCheck = await aiServices.verifyRegulatoryCompliance(
-    //     item,
-    //     tenderItem.regulatoryRequirements
-    //   );
-
-    //   item.technicalSpecs.compliesWithTender = complianceCheck.compliant;
-
-    //   if (!complianceCheck.compliant) {
-    //     item.technicalSpecs.deviations = complianceCheck.issues;
-    //   }
-
-    //   // Check equivalency if not exact match
-    //   if (!item.technicalSpecs.compliesWithTender) {
-    //     const equivalency = await aiServices.checkItemEquivalency(
-    //       tenderItem.specifications.technical,
-    //       item.technicalSpecs.deviations?.join(' ') || ''
-    //     );
-    //     item.technicalSpecs.equivalencyScore = equivalency.matchPercentage;
-    //   }
-
-    //   // Calculate total price
-    //   item.totalPrice = item.unitPrice * item.quantity * (1 + item.taxRate / 100);
-    // }
-    // In your submitBid function, replace the line items processing with this:
-
-for (const item of bid.lineItems) {
-  const tenderItem = tender.items.id(item.tenderItemId);
-  if (!tenderItem) continue;
-
-  if (item.qualityMetrics?.shelfLife?.manufacturingDate && 
-      item.qualityMetrics?.shelfLife?.expiryDate) {
-    try {
-      const mfgDate = new Date(item.qualityMetrics.shelfLife.manufacturingDate);
-      const expDate = new Date(item.qualityMetrics.shelfLife.expiryDate);
-      
-      if (!isNaN(mfgDate.getTime()) && !isNaN(expDate.getTime())) {
-        const shelfLifeCheck = await aiServices.checkShelfLifeCompliance(
-          mfgDate,
-          expDate,
-          tenderItem.shelfLifeRequirement?.minRemainingMonths || 18
-        );
-        
-        // ✅ Only set if values are valid numbers
-        if (shelfLifeCheck && !isNaN(shelfLifeCheck.remainingMonths)) {
-          item.qualityMetrics.shelfLife = { 
-            ...item.qualityMetrics.shelfLife, 
-            remainingMonths: shelfLifeCheck.remainingMonths || 0,
-            remainingPercent: shelfLifeCheck.remainingPercent || 0,
-            compliesWithRequirement: shelfLifeCheck.compliant || false
-          };
+      // Regulatory compliance
+      if (item.regulatoryInfo && tenderItem.regulatoryRequirements) {
+        try {
+          const complianceCheck = await aiServices.verifyRegulatoryCompliance(item, tenderItem.regulatoryRequirements);
+          item.technicalSpecs = item.technicalSpecs || {};
+          item.technicalSpecs.compliesWithTender = complianceCheck.compliant;
+          if (!complianceCheck.compliant) {
+            item.technicalSpecs.deviations = complianceCheck.issues;
+          }
+        } catch (err) {
+          console.error('Compliance check error:', err.message);
+          item.technicalSpecs = { compliesWithTender: true };
         }
       }
-    } catch (shelfLifeError) {
-      console.error('Shelf life check error:', shelfLifeError);
-      // Set defaults
-      item.qualityMetrics.shelfLife = {
-        manufacturingDate: item.qualityMetrics.shelfLife.manufacturingDate,
-        expiryDate: item.qualityMetrics.shelfLife.expiryDate,
-        remainingMonths: 0,
-        remainingPercent: 0,
-        compliesWithRequirement: false
-      };
+
+      // Ensure delivery schedule
+      if (!item.deliverySchedule?.leadTimeDays) {
+        item.deliverySchedule = { leadTimeDays: 30, deliveryTerms: 'FOB' };
+      }
+
+      // Calculate total price
+      item.totalPrice = (item.unitPrice || 0) * (item.quantity || 0) * (1 + (item.taxRate || 0) / 100);
     }
-  } else {
-    // ✅ Set default shelf life values
-    item.qualityMetrics = item.qualityMetrics || {};
-    item.qualityMetrics.shelfLife = {
-      remainingMonths: 24,
-      remainingPercent: 80,
-      compliesWithRequirement: true
-    };
-    item.qualityMetrics.warrantyMonths = item.qualityMetrics.warrantyMonths || 12;
-  }
-
-  // ✅ Fix: Ensure leadTimeDays is set
-  if (!item.deliverySchedule) {
-    item.deliverySchedule = {};
-  }
-  if (!item.deliverySchedule.leadTimeDays || isNaN(item.deliverySchedule.leadTimeDays)) {
-    item.deliverySchedule.leadTimeDays = 30; // Default 30 days
-  }
-  if (!item.deliverySchedule.deliveryTerms) {
-    item.deliverySchedule.deliveryTerms = 'FOB';
-  }
-
-  // Verify regulatory compliance
-  if (item.regulatoryInfo && tenderItem.regulatoryRequirements) {
-    try {
-      const complianceCheck = await aiServices.verifyRegulatoryCompliance(
-        item,
-        tenderItem.regulatoryRequirements
-      );
-      item.technicalSpecs.compliesWithTender = complianceCheck.compliant;
-    } catch (complianceError) {
-      console.error('Compliance check error:', complianceError);
-      item.technicalSpecs.compliesWithTender = true;
-    }
-  }
-
-  // Calculate total price
-  item.totalPrice = (item.unitPrice || 0) * (item.quantity || 0) * (1 + (item.taxRate || 0) / 100);
-}
 
     await bid.save();
 
     // ============================================
-    // ✅ INTEGRATE EVALUATION SERVICE HERE
-    // Calculate scores using both methods for accuracy
+    // CALCULATE SCORES
     // ============================================
-    
-    // Method 1: Bid model's built-in calculateScores
     await bid.calculateScores();
 
-    // Method 2: EvaluationService for more accurate scoring
-    // Get all bids for financial comparison
-    const allBids = await Bid.find({ 
-      tender: tenderId, 
-      status: { $ne: 'DRAFT' } 
-    });
-
-    // Calculate scores using EvaluationService
-    const technicalScore = EvaluationService.calculateTechnicalScore(bid, tender.items);
-    const financialScore = EvaluationService.calculateFinancialScore(bid, allBids);
-    const deliveryScore = EvaluationService.calculateDeliveryScore(bid);
-    const complianceScore = EvaluationService.calculateComplianceScore(bid);
-    const weightedScore = EvaluationService.calculateTotalWeightedScore(bid, tender.evaluationCriteria);
-
-    // Update bid with service-calculated scores (these are more accurate)
-    bid.technicalScore = technicalScore;
-    bid.financialScore = financialScore;
-    bid.deliveryScore = deliveryScore;
-    bid.complianceScore = complianceScore;
-    bid.totalWeightedScore = weightedScore;
+    // Also use EvaluationService for more accurate scoring
+    try {
+      const allBids = await Bid.find({ tender: tenderId, status: { $ne: 'DRAFT' } });
+      bid.technicalScore = EvaluationService.calculateTechnicalScore(bid, tender.items);
+      bid.financialScore = EvaluationService.calculateFinancialScore(bid, allBids);
+      bid.deliveryScore = EvaluationService.calculateDeliveryScore(bid);
+      bid.complianceScore = EvaluationService.calculateComplianceScore(bid);
+      bid.totalWeightedScore = EvaluationService.calculateTotalWeightedScore(bid, tender.evaluationCriteria);
+    } catch (scoreErr) {
+      console.error('Scoring error:', scoreErr.message);
+    }
 
     // ============================================
-    // Generate AI analysis
+    // GENERATE AI ANALYSIS
     // ============================================
-    const aiAnalysis = await aiServices.generateBidSummary(bid, tender);
+    try {
+      const aiAnalysis = await aiServices.generateBidSummary(bid, tender);
+      bid.aiAnalysis = {
+        ...aiAnalysis,
+        generatedAt: new Date(),
+        scores: {
+          technical: bid.technicalScore,
+          financial: bid.financialScore,
+          delivery: bid.deliveryScore,
+          compliance: bid.complianceScore,
+          weighted: bid.totalWeightedScore
+        }
+      };
 
-    bid.aiAnalysis = {
-      ...aiAnalysis,
-      generatedAt: new Date(),
-      scores: {
-        technical: technicalScore,
-        financial: financialScore,
-        delivery: deliveryScore,
-        compliance: complianceScore,
-        weighted: weightedScore
-      }
-    };
+      bid.aiAnalysis.complianceFlags = bid.lineItems
+        .filter(item => !item.technicalSpecs?.compliesWithTender)
+        .map(item => ({
+          item: item.itemName,
+          issue: item.technicalSpecs?.deviations?.join('; ') || 'Non-compliant',
+          severity: (item.technicalSpecs?.equivalencyScore || 0) > 70 ? 'WARNING' : 'CRITICAL'
+        }));
+    } catch (aiErr) {
+      console.error('AI analysis error:', aiErr.message);
+    }
 
-    // Add compliance flags from line items
-    bid.aiAnalysis.complianceFlags = bid.lineItems
-      .filter(item => !item.technicalSpecs.compliesWithTender)
-      .map(item => ({
-        item: item.itemName,
-        issue: item.technicalSpecs.deviations?.join('; ') || 'Non-compliant',
-        severity: item.technicalSpecs.equivalencyScore > 70 ? 'WARNING' : 'CRITICAL'
-      }));
-
-    // Handle uploaded files (compliance documents)
+    // ============================================
+    // HANDLE UPLOADED FILES
+    // ============================================
     if (req.files && req.files.length > 0) {
       const uploadedDocs = await Promise.all(
         req.files.map(async (file) => {
@@ -685,7 +619,6 @@ for (const item of bid.lineItems) {
             uploadedBy: req.user.id,
             uploadedAt: new Date()
           });
-
           return {
             type: 'OTHER',
             name: file.originalname,
@@ -696,50 +629,84 @@ for (const item of bid.lineItems) {
           };
         })
       );
-
       bid.complianceDocuments = uploadedDocs;
     }
 
-    // Log audit
+    // ============================================
+    // AUDIT TRAIL
+    // ============================================
     bid.auditTrail.push({
       action: 'BID_SUBMITTED',
       user: req.user.id,
       timestamp: new Date(),
       ipAddress: req.ip,
-      details: { 
+      details: {
         aiAnalysisCompleted: true,
         documentsUploaded: req.files?.length || 0,
         lineItemsCount: lineItems.length,
         scores: {
-          technical: technicalScore,
-          financial: financialScore,
-          delivery: deliveryScore,
-          compliance: complianceScore,
-          weighted: weightedScore
+          technical: bid.technicalScore,
+          financial: bid.financialScore,
+          delivery: bid.deliveryScore,
+          compliance: bid.complianceScore,
+          weighted: bid.totalWeightedScore
         }
       }
     });
 
     await bid.save();
 
-    // Update tender statistics
+    // ============================================
+    // UPDATE TENDER STATISTICS
+    // ============================================
     await tender.updateBidStatistics();
 
-    // Populate bidder info for response
+    // ============================================
+    // SEND CONFIRMATION EMAIL
+    // ============================================
+    try {
+      if (bidder.primaryContact?.email) {
+        await notificationService.sendBidConfirmation(bidder.primaryContact.email, {
+          bidderName: bidder.companyName,
+          bidNumber: bid.bidNumber,
+          tenderTitle: tender.title,
+          tenderNumber: tender.tenderNumber,
+          totalValue: bid.totalBidValue,
+          itemsCount: lineItems.length,
+          submittedAt: bid.submittedAt
+        });
+        console.log('📧 Confirmation email sent to:', bidder.primaryContact.email);
+      }
+    } catch (emailErr) {
+      console.error('Confirmation email failed:', emailErr.message);
+    }
+
+    // ============================================
+    // POPULATE & RESPOND
+    // ============================================
     await bid.populate('bidder', 'companyName registrationNumber contactInfo');
     await bid.populate('tender', 'tenderNumber title');
 
-    console.log(`✅ Bid submitted: ${bid.bidNumber}`);
-    console.log(`   Scores - T:${technicalScore} F:${financialScore} D:${deliveryScore} C:${complianceScore} W:${weightedScore}`);
+    console.log('✅ Bid submitted successfully:', bid.bidNumber);
 
     res.status(201).json({
       success: true,
       data: bid,
-      message: 'Bid submitted successfully with AI analysis and evaluation'
+      message: 'Bid submitted successfully with AI analysis and email confirmation'
     });
 
   } catch (error) {
-    console.error('Submit bid error:', error);
+    console.error('❌ Submit bid error:', error);
+    
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(err => err.message);
+      return res.status(400).json({ success: false, message: messages.join(', ') });
+    }
+    
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: 'Duplicate bid detected' });
+    }
+    
     next(error);
   }
 };
@@ -809,64 +776,6 @@ export const updateBid = async (req, res, next) => {
       success: true,
       data: bid,
       message: 'Bid updated successfully'
-    });
-
-  } catch (error) {
-    next(error);
-  }
-};
-
-// @desc    Withdraw a bid
-// @route   POST /api/bids/:bidId/withdraw
-export const withdrawBid = async (req, res, next) => {
-  try {
-    const { bidId } = req.params;
-    const { reason } = req.body;
-
-    if (!mongoose.Types.ObjectId.isValid(bidId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid bid ID'
-      });
-    }
-
-    const bid = await Bid.findById(bidId);
-
-    if (!bid) {
-      return res.status(404).json({
-        success: false,
-        message: 'Bid not found'
-      });
-    }
-
-    if (bid.status !== 'SUBMITTED') {
-      return res.status(400).json({
-        success: false,
-        message: 'Only submitted bids can be withdrawn'
-      });
-    }
-
-    bid.status = 'WITHDRAWN';
-    bid.auditTrail.push({
-      action: 'WITHDRAWN',
-      user: req.user.id,
-      timestamp: new Date(),
-      ipAddress: req.ip,
-      details: { reason }
-    });
-
-    await bid.save();
-
-    // Update tender statistics
-    const tender = await Tender.findById(bid.tender);
-    if (tender) {
-      await tender.updateBidStatistics();
-    }
-
-    res.json({
-      success: true,
-      data: bid,
-      message: 'Bid withdrawn successfully'
     });
 
   } catch (error) {
@@ -969,5 +878,53 @@ function buildComparisonMatrix(tender, bids) {
     totalBids: bids.length
   };
 }
+
+// ============================================
+// WITHDRAW BID
+// ============================================
+export const withdrawBid = async (req, res) => {
+  try {
+    const { bidId } = req.params;
+    const { reason } = req.body;
+
+    const bid = await Bid.findById(bidId);
+    if (!bid) {
+      return res.status(404).json({ success: false, message: 'Bid not found' });
+    }
+
+    // Only allow bidder who submitted to withdraw
+    const bidder = await Bidder.findOne({
+      $or: [
+        { 'primaryContact.email': req.user.email },
+        { registeredBy: req.user._id }
+      ]
+    });
+
+    if (!bidder || bid.bidder.toString() !== bidder._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+
+    if (bid.status !== 'SUBMITTED') {
+      return res.status(400).json({ success: false, message: 'Only submitted bids can be withdrawn' });
+    }
+
+    bid.status = 'WITHDRAWN';
+    bid.auditTrail.push({
+      action: 'WITHDRAWN',
+      user: req.user.id,
+      timestamp: new Date(),
+      details: { reason }
+    });
+
+    await bid.save();
+
+    const tender = await Tender.findById(bid.tender);
+    if (tender) await tender.updateBidStatistics();
+
+    res.json({ success: true, data: bid, message: 'Bid withdrawn' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 export { buildComparisonMatrix };

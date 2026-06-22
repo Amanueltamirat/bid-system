@@ -53,6 +53,18 @@ const BidderRegistration = () => {
   );
 
   const onSubmit = (data) => {
+
+    if(data.certifications && Array.isArray(data.certifications)){
+      data.certifications = data.certifications.map(cert =>({
+        type: cert,
+        number:'',
+        issuedBy:'',
+        issueDate:null,
+        expiryDate:null,
+        verfied:false
+      }));
+      
+    }
     registerMutation.mutate(data);
   };
 

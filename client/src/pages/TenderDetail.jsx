@@ -36,7 +36,7 @@ const TenderDetail = () => {
   const [selectedTab, setSelectedTab] = useState(0);
   const [awardedBidId, setAwardedBidId] = useState(null);
 
-  const { canEditTender, canPublishTender, canSubmitBid, canStartEvaluation, canViewEvaluation, canAwardTender } = useAuth();
+  const { canEditTender, canPublishTender, canSubmitBid, canStartEvaluation, canViewEvaluation, canAwardTender, isBidder } = useAuth();
 
   // Fetch tender
   const { data: tender, isLoading, refetch } = useQuery(['tender', id], async () => {
@@ -54,6 +54,17 @@ const TenderDetail = () => {
     return res.data.data;
   }, { enabled: !!id && tender?.status !== 'DRAFT' });
 
+  // Fetch my existing bid for this tender (if bidder)
+const { data: myBid } = useQuery(
+  ['my-bid', id],
+  async () => {
+    const res = await axios.get(`http://localhost:5000/api/bids/my-bid/${id}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    });
+    return res.data.data;
+  },
+  { enabled: !!id && isBidder }
+);
   // Mutations
   const startEvaluationMutation = useMutation(async () => {
     const res = await axios.post(`http://localhost:5000/api/tenders/${id}/start-evaluation`, {}, {
@@ -113,6 +124,8 @@ const TenderDetail = () => {
 
   const statusBadge = getStatusBadge(tender.status);
   const StatusIcon = statusBadge.icon;
+
+console.log(canSubmitBid)
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -186,7 +199,9 @@ const TenderDetail = () => {
         <Tab.Group selectedIndex={selectedTab} onChange={setSelectedTab}>
           <Tab.List className="flex space-x-1 rounded-xl bg-white p-1 shadow-sm mb-6">
             {['Overview', 'Items', 'Bids', 'Documents', 'Committee', 'Audit Trail'].map(tab => (
-              <Tab key={tab} className={({ selected }) => `w-full rounded-lg py-2.5 text-sm font-medium ${selected ? 'bg-blue-600 text-white shadow' : 'text-gray-700 hover:bg-gray-100'}`}>{tab}</Tab>
+              <Tab key={tab} className={({ selected }) => `w-full rounded-lg py-2.5 text-sm font-medium ${selected ? 'bg-blue-600 text-white shadow' : 'text-gray-700 hover:bg-gray-100'}`}>
+                {tab}
+                </Tab>
             ))}
           </Tab.List>
 
@@ -312,9 +327,23 @@ const TenderDetail = () => {
                   <DocumentTextIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-gray-900 mb-2">No Bids Yet</h3>
                   <p className="text-gray-500 mb-4">No bids have been submitted for this tender.</p>
-                  {tender?.status === 'PUBLISHED' && canSubmitBid && (
+                  {/* {tender?.status === 'PUBLISHED' && canSubmitBid && (
                     <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Submit a Bid</button>
-                  )}
+                  )} */}
+                  {tender.status === 'PUBLISHED' && (
+                     <>
+                    {canSubmitBid && !myBid && (
+                      <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center">
+                        <DocumentTextIcon className="h-4 w-4 mr-2" />Submit Bid
+                      </button>
+                    )}
+                    {myBid && (
+                      <div className="px-4 py-2 bg-blue-100 text-blue-800 rounded-lg flex items-center">
+                        <CheckCircleIcon className="h-4 w-4 mr-2" />Bid Submitted (${myBid.totalBidValue?.toLocaleString()})
+                      </div>
+                    )}
+                  </>
+                )}
                 </div>
               )}
             </Tab.Panel>

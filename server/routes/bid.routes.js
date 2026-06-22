@@ -6,6 +6,7 @@ import Bid from '../models/Bid.js';
 import Tender from '../models/Tender.js';
 import Document from '../models/Document.js';
 import mongoose from 'mongoose';
+import Bidder from '../models/Bidder.js';
 
 const router = express.Router();
 
@@ -517,6 +518,82 @@ router.get('/:bidId', protect, async (req, res) => {
 
     if (!bid) return res.status(404).json({ success: false, message: 'Bid not found' });
     res.json({ success: true, data: bid });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+// GET /api/bids/my-bid/:tenderId - Get current bidder's bid for a tender
+router.get('/my-bid/:tenderId', protect, async (req, res) => {
+  try {
+    // Find the bidder associated with this user
+    const bidder = await Bidder.findOne({ 
+      $or: [
+        { 'primaryContact.email': req.user.email },
+        { registeredBy: req.user._id }
+      ]
+    });
+
+    if (!bidder) {
+      return res.json({ success: true, data: null });
+    }
+
+    const bid = await Bid.findOne({
+      tender: req.params.tenderId,
+      bidder: bidder._id
+    }).select('bidNumber totalBidValue status technicalScore financialScore deliveryScore complianceScore totalWeightedScore lineItems createdAt submittedAt');
+
+    res.json({ success: true, data: bid });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /api/bids/my-bids - Get all bids by current bidder
+router.get('/my-bids', protect, async (req, res) => {
+  try {
+    const bidder = await Bidder.findOne({ 
+      $or: [
+        { 'primaryContact.email': req.user.email },
+        { registeredBy: req.user._id }
+      ]
+    });
+
+    if (!bidder) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const bids = await Bid.find({ bidder: bidder._id })
+      .populate('tender', 'tenderNumber title department status timeline')
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, data: bids });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /api/bids/my-won-bids - Get tenders won by current bidder
+router.get('/my-won-bids', protect, async (req, res) => {
+  try {
+    const bidder = await Bidder.findOne({ 
+      $or: [
+        { 'primaryContact.email': req.user.email },
+        { registeredBy: req.user._id }
+      ]
+    });
+
+    if (!bidder) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const wonBids = await Bid.find({ 
+      bidder: bidder._id, 
+      status: 'AWARDED' 
+    })
+      .populate('tender', 'tenderNumber title department awardDetails')
+      .select('bidNumber totalBidValue lineItems status tender createdAt');
+
+    res.json({ success: true, data: wonBids });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

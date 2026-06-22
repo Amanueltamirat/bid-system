@@ -44,6 +44,42 @@ export const registerBidder = async(req, res, next) =>{
         }
 
         // Create Bidder
+         let formattedCertifications = [];
+
+         if(certifications && Array.isArray(certifications)) {
+            formattedCertifications = certifications.map(cert => {
+                // If it's already an object, return it
+
+                if(typeof cert === 'object' && cert.type) {
+                    return cert
+                }
+
+                // If it's a string, convert to object
+
+                if(typeof cert === 'string') {
+                    return {
+                        type:cert,
+                        number:'',
+                        issuedBy: '',
+                        issueDate:null,
+                        expiryDate:null,
+                        verified:false
+                    }; 
+                }
+                return cert;
+            })
+         }
+
+         let formattedCategories = [];
+
+         if(categories && Array.isArray(categories)) {
+            formattedCategories = categories.map(cat => {
+                if(typeof cat === 'string') return cat;
+                if(typeof cat === 'object' && cat.value) return cat.value;
+
+                return cat;
+            })
+         }
         const bidder = await Bidder.create({
             companyName,
             registrationNumber,
@@ -51,9 +87,9 @@ export const registerBidder = async(req, res, next) =>{
             type,
             contactInfo,
             primaryContact,
-            certifications: certifications || [],
+            certifications: formattedCertifications || [],
             financialInfo,
-            categories: categories || [],
+            categories: formattedCategories || [],
             registrationDate: new Date(),
             registeredBy: req.user._id,
             status:'PENDING_VERIFICATION'

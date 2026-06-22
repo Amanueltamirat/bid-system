@@ -81,7 +81,7 @@ const seedDatabase = async () => {
         timezone: 'America/New_York'
       }
     });
-    console.log(`   ✅ Admin: ${adminUser.email} (Password: Admin123!)`);
+    
 
     // Add bidder user
 const bidderUser = await User.create({

@@ -366,6 +366,45 @@ tenderSchema.methods.updateBidStatistics = async function() {
   return this.save();
 };
 
+// Add this method to your tenderSchema
+tenderSchema.methods.updateBidStatistics = async function() {
+  try {
+    const Bid = mongoose.model('Bid');
+    
+    // Get all non-draft bids for this tender
+    const bids = await Bid.find({ 
+      tender: this._id, 
+      status: { $ne: 'DRAFT' } 
+    });
+
+    const values = bids.map(b => b.totalBidValue).filter(v => v > 0);
+
+    this.bidStatistics = {
+      totalBids: bids.length,
+      shortlistedBids: bids.filter(b => b.status === 'SHORTLISTED').length,
+      technicalCompliantBids: bids.filter(b => b.technicalScore >= 80).length,
+      lowestBid: values.length > 0 ? Math.min(...values) : 0,
+      highestBid: values.length > 0 ? Math.max(...values) : 0,
+      averageBid: values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0
+    };
+
+    await this.save();
+    return this.bidStatistics;
+  } catch (error) {
+    console.error('Update bid statistics error:', error);
+    throw error;
+  }
+};
+
+// Also add a virtual for bidCount
+tenderSchema.virtual('bidCount').get(function() {
+  return this.bidStatistics?.totalBids || 0;
+});
+
+// Make sure toJSON includes virtuals
+tenderSchema.set('toJSON', { virtuals: true });
+tenderSchema.set('toObject', { virtuals: true });
+
 const Tender = mongoose.model('Tender', tenderSchema);
 
 export default Tender;

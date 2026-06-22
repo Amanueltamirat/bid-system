@@ -41,6 +41,18 @@ const TenderList = () => {
   // STATUS FILTER FOR TABS
   // ============================================
   const getStatusFilter = () => {
+      if (isBidder) {
+    switch (activeTab) {
+      case 'active':
+        return 'PUBLISHED'; 
+      case 'my-bids':
+        return ''; 
+      case 'won':
+        return 'AWARDED'; 
+      default:
+        return 'PUBLISHED';
+    }
+  }
     switch (activeTab) {
       case 'active':
         return 'DRAFT,PUBLISHED,UNDER_EVALUATION';
@@ -54,6 +66,19 @@ const TenderList = () => {
         return 'DRAFT,PUBLISHED,UNDER_EVALUATION';
     }
   };
+
+  const bidderTabs = [
+  { id: 'active', label: 'Available Tenders', icon: '📋' },
+  { id: 'my-bids', label: 'My Bids', icon: '📝' },
+  { id: 'won', label: 'Won', icon: '🏆' },
+];
+
+const innerTabs = [
+  { id: 'active', label: 'Active Tenders', icon: '🟢' },
+  { id: 'awarded', label: 'Awarded', icon: '🏆' },
+  { id: 'cancelled', label: 'Cancelled', icon: '❌' },
+  { id: 'all', label: 'All Tenders', icon: '📋' },
+];
 
   // ============================================
   // DATA FETCHING
@@ -124,7 +149,7 @@ const TenderList = () => {
     };
     return badges[status] || badges.DRAFT;
   };
-
+const tabs = isBidder ? bidderTabs : innerTabs;
   // ============================================
   // TENDER CARD COMPONENT
   // ============================================
@@ -342,12 +367,7 @@ const TenderList = () => {
 
           {/* Tabs */}
           <div className="flex items-center space-x-1 mt-4 bg-gray-100 rounded-lg p-1">
-            {[
-              { id: 'active', label: 'Active Tenders', icon: '🟢' },
-              { id: 'awarded', label: 'Awarded', icon: '🏆' },
-              { id: 'cancelled', label: 'Cancelled', icon: '❌' },
-              { id: 'all', label: 'All Tenders', icon: '📋' },
-            ].map(tab => (
+            {tabs.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => { setActiveTab(tab.id); setCurrentPage(1); }}
@@ -369,7 +389,7 @@ const TenderList = () => {
         <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
           <div className="flex flex-wrap items-center gap-3">
             {/* Search */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1 min-w-50">
               <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
               <input
                 type="text"

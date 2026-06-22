@@ -41,13 +41,26 @@ ChartJS.register(
 );
 
 const Dashboard = () => {
-  const { user } = useAuth();
+  const { isBidder, isInnerCircle, user } = useAuth();
   const [timeRange, setTimeRange] = useState('month');
 
   // ✅ Helper to get auth header
   const getAuthHeaders = () => ({
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
   });
+  const { data: myBids } = useQuery('my-bids', async () => {
+  const res = await axios.get('http://localhost:5000/api/bids/my-bids', {
+    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+  });
+  return res.data.data || [];
+}, { enabled: isBidder });
+
+const { data: wonBids } = useQuery('my-won-bids', async () => {
+  const res = await axios.get('http://localhost:5000/api/bids/my-won-bids', {
+    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+  });
+  return res.data.data || [];
+}, { enabled: isBidder });
 
   // Fetch dashboard stats
   const { data: stats, isLoading: statsLoading } = useQuery(
@@ -134,6 +147,91 @@ const Dashboard = () => {
     ]
   };
 
+
+
+  if (isBidder) {
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      {/* Welcome */}
+      <div className="bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-8 mb-6">
+        <h1 className="text-3xl font-bold">Welcome, {user?.fullName || 'Bidder'}!</h1>
+        <p className="text-blue-100 mt-2">Here's your bidding overview</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        {[
+          { label: 'Total Bids', value: myBids?.length || 0, icon: '📝', color: 'bg-blue-50 text-blue-700' },
+          { label: 'Under Review', value: myBids?.filter(b => b.status === 'SUBMITTED').length || 0, icon: '⏳', color: 'bg-yellow-50 text-yellow-700' },
+          { label: 'Won', value: wonBids?.length || 0, icon: '🏆', color: 'bg-green-50 text-green-700' },
+          { label: 'Available Tenders', value: '...', icon: '📋', color: 'bg-purple-50 text-purple-700' },
+        ].map((stat, i) => (
+          <div key={i} className={`${stat.color} rounded-xl p-5`}>
+            <p className="text-3xl mb-1">{stat.icon}</p>
+            <p className="text-2xl font-bold">{stat.value}</p>
+            <p className="text-sm opacity-75">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* My Recent Bids */}
+      <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h2 className="text-lg font-semibold mb-4">📝 My Recent Bids</h2>
+        {myBids?.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <p>No bids submitted yet</p>
+            <Link to="/tenders" className="text-blue-600 hover:underline mt-2 inline-block">Browse Available Tenders</Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {myBids?.slice(0, 5).map(bid => (
+              <div key={bid._id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                <div>
+                  <p className="font-medium">{bid.tender?.title}</p>
+                  <p className="text-sm text-gray-500">{bid.tender?.tenderNumber} • {bid.tender?.department}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold">${bid.totalBidValue?.toLocaleString()}</p>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
+                    bid.status === 'AWARDED' ? 'bg-green-100 text-green-800' :
+                    bid.status === 'SUBMITTED' ? 'bg-blue-100 text-blue-800' :
+                    bid.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
+                    'bg-gray-100 text-gray-800'
+                  }`}>{bid.status}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Won Tenders */}
+      <div className="bg-white rounded-xl shadow-sm p-6">
+        <h2 className="text-lg font-semibold mb-4">🏆 Won Tenders</h2>
+        {wonBids?.length === 0 ? (
+          <p className="text-gray-500 text-center py-8">No won tenders yet</p>
+        ) : (
+          <div className="space-y-3">
+            {wonBids?.map(bid => (
+              <Link key={bid._id} to={`/tenders/${bid.tender?._id}/winners`} className="block p-4 border rounded-lg hover:bg-green-50 transition-colors">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium text-green-800">{bid.tender?.title}</p>
+                    <p className="text-sm text-gray-500">{bid.tender?.tenderNumber}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-green-700">${bid.totalBidValue?.toLocaleString()}</p>
+                    <p className="text-xs text-green-600">{bid.lineItems?.length} items awarded</p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}

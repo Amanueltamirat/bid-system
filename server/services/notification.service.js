@@ -163,6 +163,30 @@ class NotificationService {
       return { notified: 0, error: true };
     }
   }
+  async sendBidConfirmation(email, data) {
+  if (!this.emailEnabled) return;
+  
+  try {
+    await this.transporter.sendMail({
+      from: `"Hospital Procurement" <${process.env.EMAIL_FROM || 'noreply@hospital.com'}>`,
+      to: email,
+      subject: `✅ Bid Confirmed: ${data.bidNumber} - ${data.tenderTitle}`,
+      html: `
+        <h2>Bid Submitted Successfully!</h2>
+        <p>Dear ${data.bidderName},</p>
+        <p>Your bid has been received for:</p>
+        <h3>${data.tenderTitle} (${data.tenderNumber})</h3>
+        <p><strong>Bid Number:</strong> ${data.bidNumber}</p>
+        <p><strong>Total Value:</strong> $${data.totalValue?.toLocaleString()}</p>
+        <p><strong>Items:</strong> ${data.itemsCount}</p>
+        <p><strong>Submitted:</strong> ${new Date(data.submittedAt).toLocaleString()}</p>
+        <p>We will notify you of the evaluation results.</p>
+      `
+    });
+  } catch (error) {
+    console.error('Confirmation email error:', error);
+  }
+}
 }
 
 // Export singleton
