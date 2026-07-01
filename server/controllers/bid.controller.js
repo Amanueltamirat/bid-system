@@ -673,7 +673,8 @@ export const submitBid = async (req, res, next) => {
           tenderNumber: tender.tenderNumber,
           totalValue: bid.totalBidValue,
           itemsCount: lineItems.length,
-          submittedAt: bid.submittedAt
+          submittedAt: bid.submittedAt,
+          tebderId:tender._id
         });
         console.log('📧 Confirmation email sent to:', bidder.primaryContact.email);
       }

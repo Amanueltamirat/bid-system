@@ -329,6 +329,14 @@ export const awardTender = async (req, res) => {
       awardMethod: 'MANUAL',
       itemWinners: allItemWinners
     };
+   // SEND AWARD NOTIFICATIONS TO WINNERS
+
+   try {
+  const notifResult = await notificationService.notifyWinnersOfAward(id);
+  console.log('📧 Award notifications:', notifResult);
+} catch (emailErr) {
+  console.error('⚠️ Award notification failed:', emailErr.message);
+}
 
     // Reject other bids
     const allBidIds = await Bid.find({ tender: id }).distinct('_id');

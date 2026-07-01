@@ -3,6 +3,8 @@ import Bidder from "../models/Bidder.js";
 import { read } from "xlsx";
 import { readEnv } from "openai/core.mjs";
 import mongoose from "mongoose";
+import notificationService from "../services/notification.service.js";
+import { id } from "date-fns/locale";
 
 
 export const registerBidder = async(req, res, next) =>{
@@ -235,6 +237,14 @@ export const verifyBidder = async( req, res ) => {
 
         await bidder.save();
 
+        // SEND VERIFICATION NOTIFICATION
+
+        try {
+            await notificationService.notifyBidderVerified(req.params.id);
+            console.log('Verification email sent')
+        } catch (error) {
+            console.err('Verification email failed')
+        }
         res.status({ success: true,
              data: bidder,
              message: 'Bidder verified and activated'
