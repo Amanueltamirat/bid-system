@@ -31,7 +31,7 @@ const CompareTenders = () => {
       if (searchTerm) params.append('search', searchTerm);
       if (statusFilter) params.append('status', statusFilter);
       
-      const response = await axios.get(`http://localhost:5000/api/tenders?${params}`, {
+      const response = await axios.get(`${process.env.BASE_URL}/api/tenders?${params}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data.data;

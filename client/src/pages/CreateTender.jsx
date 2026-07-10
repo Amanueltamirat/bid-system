@@ -81,7 +81,7 @@ const CreateTender = () => {
   const createTenderMutation = useMutation(
     async (formDataOrJson) => {
       const isFormData = formDataOrJson instanceof FormData;
-      const response = await axios.post('http://localhost:5000/api/tenders', formDataOrJson, {
+      const response = await axios.post(`${process.env.BASE_URL}/api/tenders`, formDataOrJson, {
         headers: {
           'Content-Type': isFormData ? 'multipart/form-data' : 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`

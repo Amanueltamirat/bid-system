@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useCallback } from 'react';
 
 const AuthContext = createContext();
+const API_URL = import.meta.env.VITE_API_URL || '/api'
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -32,7 +33,7 @@ export const AuthProvider = ({ children }) => {
   const fetchUser = async () => {
     try {
       console.log('👤 Fetching user data...');
-      const response = await axios.get('http://localhost:5000/api/auth/me');
+      const response = await axios.get(`${API_URL}/api/auth/me`);
       // console.log('✅ User data received:', response.data.data);
       setUser(response.data.data);
     } catch (error) {
@@ -48,7 +49,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       console.log('🔐 Attempting login for:', email);
-      const response = await axios.post('http://localhost:5000/api/auth/login', { email, password });
+      const response = await axios.post(`${API_URL}/api/auth/login`, { email, password });
       // console.log('✅ Login response:', response.data);
       
       const { token, user } = response.data.data;
@@ -69,7 +70,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       console.log('👋 Logging out...');
-      await axios.post('http://localhost:5000/api/auth/logout');
+      await axios.post(`${API_URL}/api/auth/logout`);
     } catch (error) {
       console.error('Logout error:', error);
     } finally {

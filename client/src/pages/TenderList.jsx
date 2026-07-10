@@ -97,7 +97,7 @@ const innerTabs = [
       params.append('page', currentPage.toString());
       params.append('limit', itemsPerPage.toString());
 
-      const response = await axios.get(`http://localhost:5000/api/tenders?${params}`, {
+      const response = await axios.get(`${process.env.BASE_URL}/api/tenders?${params}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;
@@ -107,7 +107,7 @@ const innerTabs = [
 
   // Fetch filter options
   const { data: filterOptions } = useQuery('tender-filter-options', async () => {
-    const response = await axios.get('http://localhost:5000/api/tenders/filter-options', {
+    const response = await axios.get(`${process.env.BASE_URL}/api/tenders/filter-options`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return response.data.data;

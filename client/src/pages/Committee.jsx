@@ -15,7 +15,7 @@ const Committee = () => {
   const navigate = useNavigate();
 
   const { data, isLoading } = useQuery('committee-tenders', async () => {
-    const response = await axios.get('http://localhost:5000/api/tenders', {
+    const response = await axios.get(`${process.env.BASE_URL}/api/tenders`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       params: { status: 'UNDER_EVALUATION', limit: 20 }
     });

@@ -35,7 +35,7 @@ const TenderCard = ({ tender, onClick, showActions = true, onDelete }) => {
 const deleteMutation = useMutation(
   async () => {
     const token = localStorage.getItem('token');
-    const response = await axios.delete(`http://localhost:5000/api/tenders/${tender._id}`, {
+    const response = await axios.delete(`${process.env.BASE_URL}/api/tenders/${tender._id}`, {
       headers: {
         Authorization: `Bearer ${token}`
       }
@@ -283,7 +283,7 @@ export const TenderListItem = ({ tender, onDelete }) => {
   const deleteMutation = useMutation(
     async () => {
       const token = localStorage.getItem('token');
-      const response = await axios.delete(`http://localhost:5000/api/tenders/${tender._id}`, {
+      const response = await axios.delete(`${process.env.BASE_URL}/api/tenders/${tender._id}`, {
         headers: {
           Authorization: `Bearer ${token}`
         }

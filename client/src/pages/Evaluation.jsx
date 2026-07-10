@@ -24,7 +24,7 @@ const Evaluation = () => {
      const token = localStorage.getItem('token');
      console.log('🔍 Fetching tenders for evaluation...');
 
-    const response = await axios.get('http://localhost:5000/api/tenders', {
+    const response = await axios.get(`${process.env.BASE_URL}/api/tenders`, {
       headers: { Authorization: `Bearer ${token}` },
       params: { 
         status: 'PUBLISHED,UNDER_EVALUATION',
@@ -40,7 +40,7 @@ const Evaluation = () => {
   // Start evaluation for a tender
   const startEvaluation = async (tenderId) => {
     try {
-      await axios.post(`http://localhost:5000/api/tenders/${tenderId}/start-evaluation`, {}, {
+      await axios.post(`${process.env.BASE_URL}/api/tenders/${tenderId}/start-evaluation`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       refetch();

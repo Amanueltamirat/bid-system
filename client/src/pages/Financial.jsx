@@ -13,7 +13,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 
 const Financial = () => {
   const { data, isLoading } = useQuery('financial-overview', async () => {
-    const response = await axios.get('http://localhost:5000/api/dashboard/stats', {
+    const response = await axios.get(`${process.env.BASE_URL}/api/dashboard/stats`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return response.data.data;

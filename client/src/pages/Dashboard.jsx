@@ -49,14 +49,14 @@ const Dashboard = () => {
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
   });
   const { data: myBids } = useQuery('my-bids', async () => {
-  const res = await axios.get('http://localhost:5000/api/bids/my-bids', {
+  const res = await axios.get(`${process.env.BASE_URL}/api/bids/my-bids`, {
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
   });
   return res.data.data || [];
 }, { enabled: isBidder });
 
 const { data: wonBids } = useQuery('my-won-bids', async () => {
-  const res = await axios.get('http://localhost:5000/api/bids/my-won-bids', {
+  const res = await axios.get(`${process.env.BASE_URL}/api/bids/my-won-bids`, {
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
   });
   return res.data.data || [];
@@ -66,7 +66,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
   const { data: stats, isLoading: statsLoading } = useQuery(
     'dashboard-stats',
     async () => {
-      const response = await axios.get('http://localhost:5000/api/dashboard/stats', getAuthHeaders());
+      const response = await axios.get(`${process.env.BASE_URL}/api/dashboard/stats`, getAuthHeaders());
       return response.data.data;
     }
   );
@@ -75,7 +75,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
   const { data: tenders, isLoading: tendersLoading } = useQuery(
     'active-tenders',
     async () => {
-      const response = await axios.get('http://localhost:5000/api/dashboard/active-tenders?limit=5', getAuthHeaders());
+      const response = await axios.get(`${process.env.BASE_URL}/api/dashboard/active-tenders?limit=5`, getAuthHeaders());
       return response.data.data;
     }
   );
@@ -84,7 +84,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
   const { data: analytics, isLoading: analyticsLoading } = useQuery(
     ['analytics', timeRange],
     async () => {
-      const response = await axios.get(`http://localhost:5000/api/dashboard/analytics?range=${timeRange}`, getAuthHeaders());
+      const response = await axios.get(`${process.env.BASE_URL}/api/dashboard/analytics?range=${timeRange}`, getAuthHeaders());
       return response.data.data;
     }
   );
@@ -93,7 +93,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
   const { data: aiInsights } = useQuery(
     'ai-insights',
     async () => {
-      const response = await axios.get('http://localhost:5000/api/ai/dashboard-insights', getAuthHeaders());
+      const response = await axios.get(`${process.env.BASE_URL}/api/ai/dashboard-insights`, getAuthHeaders());
       return response.data.data;
     }
   );

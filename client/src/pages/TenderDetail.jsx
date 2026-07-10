@@ -40,7 +40,7 @@ const TenderDetail = () => {
 
   // Fetch tender
   const { data: tender, isLoading, refetch } = useQuery(['tender', id], async () => {
-    const res = await axios.get(`http://localhost:5000/api/tenders/${id}`, {
+    const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data;
@@ -48,7 +48,7 @@ const TenderDetail = () => {
 
   // Fetch bids
   const { data: bids } = useQuery(['bids', id], async () => {
-    const res = await axios.get(`http://localhost:5000/api/bids/tender/${id}`, {
+    const res = await axios.get(`${process.env.BASE_URL}/api/bids/tender/${id}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data;
@@ -58,7 +58,7 @@ const TenderDetail = () => {
 const { data: myBid } = useQuery(
   ['my-bid', id],
   async () => {
-    const res = await axios.get(`http://localhost:5000/api/bids/my-bid/${id}`, {
+    const res = await axios.get(`${process.env.BASE_URL}/api/bids/my-bid/${id}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data;
@@ -67,7 +67,7 @@ const { data: myBid } = useQuery(
 );
   // Mutations
   const startEvaluationMutation = useMutation(async () => {
-    const res = await axios.post(`http://localhost:5000/api/tenders/${id}/start-evaluation`, {}, {
+    const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/start-evaluation`, {}, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data;
@@ -77,7 +77,7 @@ const { data: myBid } = useQuery(
   });
 
   const publishMutation = useMutation(async () => {
-    const res = await axios.post(`http://localhost:5000/api/tenders/${id}/publish`, {}, {
+    const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/publish`, {}, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data;
@@ -87,7 +87,7 @@ const { data: myBid } = useQuery(
   });
 
   const cancelMutation = useMutation(async (reason) => {
-    const res = await axios.post(`http://localhost:5000/api/tenders/${id}/cancel`, { reason }, {
+    const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/cancel`, { reason }, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data;
@@ -97,7 +97,7 @@ const { data: myBid } = useQuery(
   });
 
   const awardMutation = useMutation(async () => {
-    const res = await axios.post(`http://localhost:5000/api/tenders/${id}/award`, {
+    const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/award`, {
       awardedBids: [{ bidId: awardedBidId }],
       committeeDecision: 'Awarded by department head'
     }, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });

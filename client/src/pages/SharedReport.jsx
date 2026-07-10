@@ -10,7 +10,7 @@ const SharedReport = () => {
   const { data, isLoading, error } = useQuery(
     ['shared-report', shareId],
     async () => {
-      const response = await axios.get(`http://localhost:5000/api/reports/shared/${shareId}`);
+      const response = await axios.get(`${process.env.BASE_URL}/api/reports/shared/${shareId}`);
       return response.data.data;
     },
     { enabled: !!shareId }

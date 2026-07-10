@@ -28,7 +28,7 @@ const EditTender = () => {
     ['tender', id],
     async () => {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`http://localhost:5000/api/tenders/${id}`, {
+      const response = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       console.log('Fetched tender data:', response.data);
@@ -85,7 +85,7 @@ const EditTender = () => {
       console.log('Sending update data:', submissionData);
       
       const response = await axios.put(
-        `http://localhost:5000/api/tenders/${id}`, 
+        `${process.env.BASE_URL}/api/tenders/${id}`, 
         submissionData,
         {
           headers: { 

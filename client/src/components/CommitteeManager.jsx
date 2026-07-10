@@ -18,7 +18,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const { data: committeeData, isLoading } = useQuery(
     ['committee', tenderId],
     async () => {
-      const res = await axios.get(`http://localhost:5000/api/tenders/${tenderId}/committee`, {
+      const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${tenderId}/committee`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data.data;
@@ -30,7 +30,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const { data: availableUsers } = useQuery(
     ['available-committee', tenderId],
     async () => {
-      const res = await axios.get(`http://localhost:5000/api/tenders/available-committee?tenderId=${tenderId}`, {
+      const res = await axios.get(`${process.env.BASE_URL}/api/tenders/available-committee?tenderId=${tenderId}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data.data || [];
@@ -42,7 +42,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const addMutation = useMutation({
     mutationFn: async () => {
       const res = await axios.post(
-        `http://localhost:5000/api/tenders/${tenderId}/committee`,
+        `${process.env.BASE_URL}/api/tenders/${tenderId}/committee`,
         { userId: selectedUserId, role: selectedRole },
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
@@ -63,7 +63,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const removeMutation = useMutation({
     mutationFn: async (userId) => {
       const res = await axios.delete(
-        `http://localhost:5000/api/tenders/${tenderId}/committee/${userId}`,
+        `${process.env.BASE_URL}/api/tenders/${tenderId}/committee/${userId}`,
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
       return res.data;

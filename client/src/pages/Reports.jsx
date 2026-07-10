@@ -146,7 +146,7 @@ const Reports = () => {
         ...filters
       });
       
-      const response = await axios.get(`http://localhost:5000/api/reports?${params}`);
+      const response = await axios.get(`${process.env.BASE_URL}/api/reports?${params}`);
       // console.log(response.data.data)
       return response.data.data;
     }
@@ -154,7 +154,7 @@ const Reports = () => {
 
   // Fetch available filters
   const { data: filterOptions } = useQuery('report-filters', async () => {
-    const response = await axios.get('http://localhost:5000/api/reports/filters');
+    const response = await axios.get(`${process.env.BASE_URL}/api/reports/filters`);
     return response.data.data;
   });
 
@@ -177,7 +177,7 @@ const Reports = () => {
         ...filters
       });
       
-      const response = await axios.get(`http://localhost:5000/api/reports/export?${params}`, {
+      const response = await axios.get(`${process.env.BASE_URL}/api/reports/export?${params}`, {
         responseType: 'blob'
       });
       
@@ -465,7 +465,7 @@ const formatDateRange = () => {
    const handleShare = async () => {
     try {
       const response = await axios.post(
-        'http://localhost:5000/api/reports/share',
+        `${process.env.BASE_URL}/api/reports/share`,
         {
           reportType: selectedReport,
           dateRange,

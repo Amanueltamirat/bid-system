@@ -50,7 +50,7 @@ const BidderDetail = () => {
   } = useQuery(
     ['bidder', id],
     async () => {
-      const response = await axios.get(`http://localhost:5000/api/bidders/${id}`, {
+      const response = await axios.get(`${process.env.BASE_URL}/api/bidders/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data.data;
@@ -61,7 +61,7 @@ const BidderDetail = () => {
   // Verify bidder mutation
   const verifyMutation = useMutation(
     async () => {
-      const response = await axios.post(`http://localhost:5000/api/bidders/${id}/verify`, {}, {
+      const response = await axios.post(`${process.env.BASE_URL}/api/bidders/${id}/verify`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;
@@ -81,7 +81,7 @@ const BidderDetail = () => {
   // Blacklist bidder mutation
   const blacklistMutation = useMutation(
     async (reason) => {
-      const response = await axios.post(`http://localhost:5000/api/bidders/${id}/blacklist`, { reason }, {
+      const response = await axios.post(`${process.env.BASE_URL}/api/bidders/${id}/blacklist`, { reason }, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;

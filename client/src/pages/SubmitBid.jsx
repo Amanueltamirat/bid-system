@@ -78,7 +78,7 @@ const SubmitBid = () => {
         }
       };
 
-      const response = await axios.post('http://localhost:5000/api/bids', bidData, {
+      const response = await axios.post(`${process.env.BASE_URL}/api/bids`, bidData, {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`

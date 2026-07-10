@@ -40,7 +40,7 @@ const Winners = () => {
   // DATA FETCHING
   // ============================================
   const { data, isLoading, refetch } = useQuery(['winners', id], async () => {
-    const res = await axios.get(`http://localhost:5000/api/tenders/${id}/winners`, {
+    const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}/winners`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     console.log(res.data)
@@ -54,7 +54,7 @@ const Winners = () => {
   // Save award notes
   const saveNoteMutation = useMutation({
     mutationFn: async ({ winnerId, note }) => {
-      const res = await axios.post(`http://localhost:5000/api/tenders/${id}/award-notes`, {
+      const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/award-notes`, {
         winnerId,
         note
       }, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
@@ -71,7 +71,7 @@ const Winners = () => {
   // Send winner notification
   const sendEmailMutation = useMutation({
     mutationFn: async ({ winnerId, subject, body }) => {
-      const res = await axios.post(`http://localhost:5000/api/tenders/${id}/notify-winner`, {
+      const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/notify-winner`, {
         winnerId, subject, body
       }, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
       return res.data;

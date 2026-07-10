@@ -14,7 +14,7 @@ const Documents = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const { data, isLoading } = useQuery('all-documents', async () => {
-    const tendersRes = await axios.get('http://localhost:5000/api/tenders', {
+    const tendersRes = await axios.get(`${process.env.BASE_URL}/api/tenders`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       params: { limit: 50 }
     });

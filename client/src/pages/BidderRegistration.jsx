@@ -36,7 +36,7 @@ const BidderRegistration = () => {
 
   const registerMutation = useMutation(
     async (data) => {
-      const response = await axios.post('http://localhost:5000/api/bidders', data, {
+      const response = await axios.post(`${process.env.BASE_URL}/api/bidders`, data, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;

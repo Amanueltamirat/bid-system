@@ -29,7 +29,7 @@ const Bidders = () => {
     if (searchTerm) params.append('search', searchTerm);
     if (statusFilter) params.append('status', statusFilter);
     
-    const response = await axios.get(`http://localhost:5000/api/bidders?${params}`, {
+    const response = await axios.get(`${process.env.BASE_URL}/api/bidders?${params}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     // console.log(response)
@@ -38,7 +38,7 @@ const Bidders = () => {
 
   const verifyMutation = useMutation(
     async (bidderId) => {
-      await axios.post(`http://localhost:5000/api/bidders/${bidderId}/verify`, {}, {
+      await axios.post(`${process.env.BASE_URL}/api/bidders/${bidderId}/verify`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
     },
@@ -52,7 +52,7 @@ const Bidders = () => {
 
   const blacklistMutation = useMutation(
     async ({ bidderId, reason }) => {
-      await axios.post(`http://localhost:5000/api/bidders/${bidderId}/blacklist`, { reason }, {
+      await axios.post(`${process.env.BASE_URL}/api/bidders/${bidderId}/blacklist`, { reason }, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
     },

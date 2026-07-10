@@ -31,7 +31,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
     ['voting-status', tender?._id],
     async () => {
       const response = await axios.get(
-        `http://localhost:5000/api/tenders/${tender?._id}/voting-status`,
+        `${process.env.BASE_URL}/api/tenders/${tender?._id}/voting-status`,
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
       return response.data.data;
@@ -43,7 +43,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
   const voteMutation = useMutation(
     async () => {
       const response = await axios.post(
-        `http://localhost:5000/api/tenders/${tender?._id}/vote`,
+        `${process.env.BASE_URL}/api/tenders/${tender?._id}/vote`,
         {
           vote: selectedVote,
           comments: voteComment,
@@ -73,7 +73,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
   const awardMutation = useMutation(
     async () => {
       const response = await axios.post(
-        `http://localhost:5000/api/tenders/${tender?._id}/award`,
+        `${process.env.BASE_URL}/api/tenders/${tender?._id}/award`,
         {
           awardedBids: [{ bidId: selectedBidForAward, awardValue: bids?.find(b => b._id === selectedBidForAward)?.totalBidValue }],
           committeeDecision: `Awarded by committee vote (${votingStatus?.approveVotes || 0} approve, ${votingStatus?.rejectVotes || 0} reject)`
