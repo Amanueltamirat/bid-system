@@ -9,12 +9,13 @@ import {
   EyeIcon
 } from '@heroicons/react/24/outline';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const Documents = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const { data, isLoading } = useQuery('all-documents', async () => {
-    const tendersRes = await axios.get(`${process.env.BASE_URL}/api/tenders`, {
+    const tendersRes = await axios.get(`${API_URL}/api/tenders`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       params: { limit: 50 }
     });

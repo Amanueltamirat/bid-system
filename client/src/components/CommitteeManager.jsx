@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon, XCircleIcon
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import { API_URL } from '../contexts/AuthContext';
 
 const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const queryClient = useQueryClient();
@@ -18,7 +19,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const { data: committeeData, isLoading } = useQuery(
     ['committee', tenderId],
     async () => {
-      const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${tenderId}/committee`, {
+      const res = await axios.get(`${API_URL}/api/tenders/${tenderId}/committee`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data.data;
@@ -30,7 +31,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const { data: availableUsers } = useQuery(
     ['available-committee', tenderId],
     async () => {
-      const res = await axios.get(`${process.env.BASE_URL}/api/tenders/available-committee?tenderId=${tenderId}`, {
+      const res = await axios.get(`${API_URL}/api/tenders/available-committee?tenderId=${tenderId}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data.data || [];
@@ -42,7 +43,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const addMutation = useMutation({
     mutationFn: async () => {
       const res = await axios.post(
-        `${process.env.BASE_URL}/api/tenders/${tenderId}/committee`,
+        `${API_URL}/api/tenders/${tenderId}/committee`,
         { userId: selectedUserId, role: selectedRole },
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
@@ -63,7 +64,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
   const removeMutation = useMutation({
     mutationFn: async (userId) => {
       const res = await axios.delete(
-        `${process.env.BASE_URL}/api/tenders/${tenderId}/committee/${userId}`,
+        `${API_URL}/api/tenders/${tenderId}/committee/${userId}`,
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
       return res.data;

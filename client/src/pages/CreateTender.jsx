@@ -25,6 +25,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import LoadingOverlay from '../components/LoadingOverlay';
 import AISpecGenerator from '../components/AISpecGenerator';
 import ExcelImport from '../components/ExcelImport';
+import { API_URL } from '../contexts/AuthContext';
 
 const CreateTender = () => {
   const navigate = useNavigate();
@@ -81,7 +82,7 @@ const CreateTender = () => {
   const createTenderMutation = useMutation(
     async (formDataOrJson) => {
       const isFormData = formDataOrJson instanceof FormData;
-      const response = await axios.post(`${process.env.BASE_URL}/api/tenders`, formDataOrJson, {
+      const response = await axios.post(`${API_URL}/api/tenders`, formDataOrJson, {
         headers: {
           'Content-Type': isFormData ? 'multipart/form-data' : 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`

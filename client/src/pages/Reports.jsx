@@ -38,6 +38,7 @@ import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ReportCard from '../components/ReportCard';
 import ShareModal from '../components/ShareModal';
+import { API_URL } from '../contexts/AuthContext';
 
 ChartJS.register(
   CategoryScale,
@@ -146,7 +147,7 @@ const Reports = () => {
         ...filters
       });
       
-      const response = await axios.get(`${process.env.BASE_URL}/api/reports?${params}`);
+      const response = await axios.get(`${API_URL}/api/reports?${params}`);
       // console.log(response.data.data)
       return response.data.data;
     }
@@ -154,7 +155,7 @@ const Reports = () => {
 
   // Fetch available filters
   const { data: filterOptions } = useQuery('report-filters', async () => {
-    const response = await axios.get(`${process.env.BASE_URL}/api/reports/filters`);
+    const response = await axios.get(`${API_URL}/api/reports/filters`);
     return response.data.data;
   });
 
@@ -177,7 +178,7 @@ const Reports = () => {
         ...filters
       });
       
-      const response = await axios.get(`${process.env.BASE_URL}/api/reports/export?${params}`, {
+      const response = await axios.get(`${API_URL}/api/reports/export?${params}`, {
         responseType: 'blob'
       });
       
@@ -465,7 +466,7 @@ const formatDateRange = () => {
    const handleShare = async () => {
     try {
       const response = await axios.post(
-        `${process.env.BASE_URL}/api/reports/share`,
+        `${API_URL}/api/reports/share`,
         {
           reportType: selectedReport,
           dateRange,

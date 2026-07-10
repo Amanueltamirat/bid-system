@@ -10,12 +10,13 @@ import {
   ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const Committee = () => {
   const navigate = useNavigate();
 
   const { data, isLoading } = useQuery('committee-tenders', async () => {
-    const response = await axios.get(`${process.env.BASE_URL}/api/tenders`, {
+    const response = await axios.get(`${API_URL}/api/tenders`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       params: { status: 'UNDER_EVALUATION', limit: 20 }
     });

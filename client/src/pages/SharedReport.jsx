@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from 'react-query';
 import axios from 'axios';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const SharedReport = () => {
   const { shareId } = useParams();
@@ -10,7 +11,7 @@ const SharedReport = () => {
   const { data, isLoading, error } = useQuery(
     ['shared-report', shareId],
     async () => {
-      const response = await axios.get(`${process.env.BASE_URL}/api/reports/shared/${shareId}`);
+      const response = await axios.get(`${API_URL}/api/reports/shared/${shareId}`);
       return response.data.data;
     },
     { enabled: !!shareId }

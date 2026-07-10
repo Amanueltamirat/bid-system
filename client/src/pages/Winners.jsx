@@ -16,7 +16,7 @@ import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { useAuth } from '../contexts/AuthContext';
+import { API_URL, useAuth } from '../contexts/AuthContext';
 
 const Winners = () => {
   const { id } = useParams();
@@ -40,7 +40,7 @@ const Winners = () => {
   // DATA FETCHING
   // ============================================
   const { data, isLoading, refetch } = useQuery(['winners', id], async () => {
-    const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}/winners`, {
+    const res = await axios.get(`${API_URL}/api/tenders/${id}/winners`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     console.log(res.data)
@@ -54,7 +54,7 @@ const Winners = () => {
   // Save award notes
   const saveNoteMutation = useMutation({
     mutationFn: async ({ winnerId, note }) => {
-      const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/award-notes`, {
+      const res = await axios.post(`${API_URL}/api/tenders/${id}/award-notes`, {
         winnerId,
         note
       }, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
@@ -71,7 +71,7 @@ const Winners = () => {
   // Send winner notification
   const sendEmailMutation = useMutation({
     mutationFn: async ({ winnerId, subject, body }) => {
-      const res = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/notify-winner`, {
+      const res = await axios.post(`${API_URL}/api/tenders/${id}/notify-winner`, {
         winnerId, subject, body
       }, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
       return res.data;

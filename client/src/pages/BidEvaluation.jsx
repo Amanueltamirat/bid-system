@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const BidEvaluation = () => {
   const { id } = useParams();
@@ -24,7 +25,7 @@ const BidEvaluation = () => {
 
   // Fetch tender
   const { data: tender } = useQuery(['tender', id], async () => {
-    const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}`, {
+    const res = await axios.get(`${API_URL}/api/tenders/${id}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data;
@@ -32,7 +33,7 @@ const BidEvaluation = () => {
 
   // Fetch bids with evaluation data
   const { data: bids, isLoading, refetch: refetchBids } = useQuery(['bids-eval', id], async () => {
-    const res = await axios.get(`${process.env.BASE_URL}/api/bids/tender/${id}/evaluation`, {
+    const res = await axios.get(`${API_URL}/api/bids/tender/${id}/evaluation`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data || [];
@@ -40,7 +41,7 @@ const BidEvaluation = () => {
 
   // Fetch voting status
   const { data: votingStatus } = useQuery(['voting-status', id], async () => {
-    const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}/voting-status`, {
+    const res = await axios.get(`${API_URL}/api/tenders/${id}/voting-status`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data;
@@ -49,7 +50,7 @@ const BidEvaluation = () => {
   // Save evaluation mutation
   const saveMutation = useMutation({
     mutationFn: async ({ bidId, scores, comment }) => {
-      const res = await axios.post(`${process.env.BASE_URL}/api/bids/${bidId}/evaluate`, {
+      const res = await axios.post(`${API_URL}/api/bids/${bidId}/evaluate`, {
         scores,
         comments: { general: comment },
         evaluationType: 'full'
@@ -66,7 +67,7 @@ const BidEvaluation = () => {
   // Submit final evaluation mutation
   const submitMutation = useMutation({
     mutationFn: async () => {
-      const response = await axios.post(`${process.env.BASE_URL}/api/tenders/${id}/submit-evaluation`, {
+      const response = await axios.post(`${API_URL}/api/tenders/${id}/submit-evaluation`, {
         bids: bids?.map(b => ({ bidId: b._id, recommendation: 'SHORTLIST' })) || [],
         committeeNotes: comments.committee || ''
       }, {

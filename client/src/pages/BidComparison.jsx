@@ -9,6 +9,7 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const BidComparison = () => {
   const { id } = useParams();
@@ -24,7 +25,7 @@ const BidComparison = () => {
   const { data, isLoading } = useQuery(
     ['comparison', id],
     async () => {
-      const res = await axios.get(`${process.env.BASE_URL}/api/bids/comparison/${id}`, {
+      const res = await axios.get(`${API_URL}/api/bids/comparison/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data.data;
@@ -38,7 +39,7 @@ const BidComparison = () => {
   const { data: votingStatus } = useQuery(
     ['voting', id],
     async () => {
-      const res = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}/voting-status`, {
+      const res = await axios.get(`${API_URL}/api/tenders/${id}/voting-status`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data.data;
@@ -79,7 +80,7 @@ const BidComparison = () => {
       console.log('🏆 Awarding:', awardedBids);
 
       const res = await axios.post(
-        `${process.env.BASE_URL}/api/tenders/${id}/award`,
+        `${API_URL}/api/tenders/${id}/award`,
         { awardedBids, committeeDecision: 'Awarded by item-by-item selection' },
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );

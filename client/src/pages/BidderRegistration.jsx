@@ -19,6 +19,7 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import LoadingOverlay from '../components/LoadingOverlay';
+import { API_URL } from '../contexts/AuthContext';
 
 const BidderRegistration = () => {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ const BidderRegistration = () => {
 
   const registerMutation = useMutation(
     async (data) => {
-      const response = await axios.post(`${process.env.BASE_URL}/api/bidders`, data, {
+      const response = await axios.post(`${API_URL}/api/bidders`, data, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;

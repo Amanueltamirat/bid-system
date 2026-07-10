@@ -16,7 +16,7 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
-import { useAuth } from '../contexts/AuthContext';
+import { API_URL, useAuth } from '../contexts/AuthContext';
 
 const TenderList = () => {
   const navigate = useNavigate();
@@ -97,7 +97,7 @@ const innerTabs = [
       params.append('page', currentPage.toString());
       params.append('limit', itemsPerPage.toString());
 
-      const response = await axios.get(`${process.env.BASE_URL}/api/tenders?${params}`, {
+      const response = await axios.get(`${API_URL}/api/tenders?${params}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;
@@ -107,7 +107,7 @@ const innerTabs = [
 
   // Fetch filter options
   const { data: filterOptions } = useQuery('tender-filter-options', async () => {
-    const response = await axios.get(`${process.env.BASE_URL}/api/tenders/filter-options`, {
+    const response = await axios.get(`${API_URL}/api/tenders/filter-options`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return response.data.data;

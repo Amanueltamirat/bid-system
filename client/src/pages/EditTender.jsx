@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from 'react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const EditTender = () => {
   const { id } = useParams();
@@ -28,7 +29,7 @@ const EditTender = () => {
     ['tender', id],
     async () => {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${process.env.BASE_URL}/api/tenders/${id}`, {
+      const response = await axios.get(`${API_URL}/api/tenders/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       console.log('Fetched tender data:', response.data);
@@ -85,7 +86,7 @@ const EditTender = () => {
       console.log('Sending update data:', submissionData);
       
       const response = await axios.put(
-        `${process.env.BASE_URL}/api/tenders/${id}`, 
+        `${API_URL}/api/tenders/${id}`, 
         submissionData,
         {
           headers: { 

@@ -17,6 +17,7 @@ import {
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import { API_URL } from '../contexts/AuthContext';
 
 const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
   const [showVoteModal, setShowVoteModal] = useState(false);
@@ -31,7 +32,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
     ['voting-status', tender?._id],
     async () => {
       const response = await axios.get(
-        `${process.env.BASE_URL}/api/tenders/${tender?._id}/voting-status`,
+        `${API_URL}/api/tenders/${tender?._id}/voting-status`,
         { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
       return response.data.data;
@@ -43,7 +44,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
   const voteMutation = useMutation(
     async () => {
       const response = await axios.post(
-        `${process.env.BASE_URL}/api/tenders/${tender?._id}/vote`,
+        `${API_URL}/api/tenders/${tender?._id}/vote`,
         {
           vote: selectedVote,
           comments: voteComment,
@@ -73,7 +74,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
   const awardMutation = useMutation(
     async () => {
       const response = await axios.post(
-        `${process.env.BASE_URL}/api/tenders/${tender?._id}/award`,
+        `${API_URL}/api/tenders/${tender?._id}/award`,
         {
           awardedBids: [{ bidId: selectedBidForAward, awardValue: bids?.find(b => b._id === selectedBidForAward)?.totalBidValue }],
           committeeDecision: `Awarded by committee vote (${votingStatus?.approveVotes || 0} approve, ${votingStatus?.rejectVotes || 0} reject)`

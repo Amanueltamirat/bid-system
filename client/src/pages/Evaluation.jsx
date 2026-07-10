@@ -13,6 +13,7 @@ import {
   PlayIcon
 } from '@heroicons/react/24/outline';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const Evaluation = () => {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ const Evaluation = () => {
      const token = localStorage.getItem('token');
      console.log('🔍 Fetching tenders for evaluation...');
 
-    const response = await axios.get(`${process.env.BASE_URL}/api/tenders`, {
+    const response = await axios.get(`${API_URL}/api/tenders`, {
       headers: { Authorization: `Bearer ${token}` },
       params: { 
         status: 'PUBLISHED,UNDER_EVALUATION',
@@ -40,7 +41,7 @@ const Evaluation = () => {
   // Start evaluation for a tender
   const startEvaluation = async (tenderId) => {
     try {
-      await axios.post(`${process.env.BASE_URL}/api/tenders/${tenderId}/start-evaluation`, {}, {
+      await axios.post(`${API_URL}/api/tenders/${tenderId}/start-evaluation`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       refetch();

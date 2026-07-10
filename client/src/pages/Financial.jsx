@@ -10,10 +10,11 @@ import {
   ChartBarIcon
 } from '@heroicons/react/24/outline';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const Financial = () => {
   const { data, isLoading } = useQuery('financial-overview', async () => {
-    const response = await axios.get(`${process.env.BASE_URL}/api/dashboard/stats`, {
+    const response = await axios.get(`${API_URL}/api/dashboard/stats`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return response.data.data;

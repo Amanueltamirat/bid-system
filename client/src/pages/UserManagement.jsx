@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const UserManagement = () => {
   const queryClient = useQueryClient();
@@ -30,7 +31,7 @@ const UserManagement = () => {
     const params = new URLSearchParams();
     if (searchTerm) params.append('search', searchTerm);
     if (roleFilter) params.append('role', roleFilter);
-    const res = await axios.get(`${process.env.BASE_URL}/api/users?${params}`, {
+    const res = await axios.get(`${API_URL}/api/users?${params}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     return res.data.data || [];
@@ -39,7 +40,7 @@ const UserManagement = () => {
   // Create user
   const createMutation = useMutation({
     mutationFn: async (data) => {
-      const res = await axios.post(`${process.env.BASE_URL}/api/users`, data, {
+      const res = await axios.post(`${API_URL}/api/users`, data, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data;
@@ -56,7 +57,7 @@ const UserManagement = () => {
   // Update user
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }) => {
-      const res = await axios.put(`${process.env.BASE_URL}/api/users/${id}`, data, {
+      const res = await axios.put(`${API_URL}/api/users/${id}`, data, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data;
@@ -72,7 +73,7 @@ const UserManagement = () => {
   // Toggle status
   const toggleMutation = useMutation({
     mutationFn: async (id) => {
-      const res = await axios.put(`${process.env.BASE_URL}/api/users/${id}/toggle-status`, {}, {
+      const res = await axios.put(`${API_URL}/api/users/${id}/toggle-status`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return res.data;
@@ -84,7 +85,7 @@ const UserManagement = () => {
   // Delete user
   const deleteMutation = useMutation({
     mutationFn: async (id) => {
-      await axios.delete(`${process.env.BASE_URL}/api/users/${id}`, {
+      await axios.delete(`${API_URL}/api/users/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
     },

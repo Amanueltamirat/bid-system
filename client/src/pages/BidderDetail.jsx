@@ -29,6 +29,7 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { API_URL } from '../contexts/AuthContext';
 
 const BidderDetail = () => {
   const { id } = useParams();
@@ -50,7 +51,7 @@ const BidderDetail = () => {
   } = useQuery(
     ['bidder', id],
     async () => {
-      const response = await axios.get(`${process.env.BASE_URL}/api/bidders/${id}`, {
+      const response = await axios.get(`${API_URL}/api/bidders/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data.data;
@@ -61,7 +62,7 @@ const BidderDetail = () => {
   // Verify bidder mutation
   const verifyMutation = useMutation(
     async () => {
-      const response = await axios.post(`${process.env.BASE_URL}/api/bidders/${id}/verify`, {}, {
+      const response = await axios.post(`${API_URL}/api/bidders/${id}/verify`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;
@@ -81,7 +82,7 @@ const BidderDetail = () => {
   // Blacklist bidder mutation
   const blacklistMutation = useMutation(
     async (reason) => {
-      const response = await axios.post(`${process.env.BASE_URL}/api/bidders/${id}/blacklist`, { reason }, {
+      const response = await axios.post(`${API_URL}/api/bidders/${id}/blacklist`, { reason }, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;

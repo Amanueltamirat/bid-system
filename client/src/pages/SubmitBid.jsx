@@ -16,6 +16,7 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const SubmitBid = () => {
   const { id } = useParams(); // Tender ID
@@ -26,7 +27,7 @@ const SubmitBid = () => {
   const { data: tender, isLoading } = useQuery(
     ['tender-for-bid', id],
     async () => {
-      const response = await axios.get(`http://localhost:5000/api/tenders/${id}`, {
+      const response = await axios.get(`${API_URL}/api/tenders/${id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data.data;
@@ -78,7 +79,7 @@ const SubmitBid = () => {
         }
       };
 
-      const response = await axios.post(`${process.env.BASE_URL}/api/bids`, bidData, {
+      const response = await axios.post(`${API_URL}/api/bids`, bidData, {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`

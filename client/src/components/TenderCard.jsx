@@ -20,7 +20,7 @@ import {
   PencilIcon,
   TrashIcon
 } from '@heroicons/react/24/outline';
-import { useAuth } from '../contexts/AuthContext';
+import { API_URL, useAuth } from '../contexts/AuthContext';
 
 const TenderCard = ({ tender, onClick, showActions = true, onDelete }) => {
   const queryClient = useQueryClient();
@@ -35,7 +35,7 @@ const TenderCard = ({ tender, onClick, showActions = true, onDelete }) => {
 const deleteMutation = useMutation(
   async () => {
     const token = localStorage.getItem('token');
-    const response = await axios.delete(`${process.env.BASE_URL}/api/tenders/${tender._id}`, {
+    const response = await axios.delete(`${API_URL}/api/tenders/${tender._id}`, {
       headers: {
         Authorization: `Bearer ${token}`
       }
@@ -283,7 +283,7 @@ export const TenderListItem = ({ tender, onDelete }) => {
   const deleteMutation = useMutation(
     async () => {
       const token = localStorage.getItem('token');
-      const response = await axios.delete(`${process.env.BASE_URL}/api/tenders/${tender._id}`, {
+      const response = await axios.delete(`${API_URL}/api/tenders/${tender._id}`, {
         headers: {
           Authorization: `Bearer ${token}`
         }

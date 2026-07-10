@@ -8,6 +8,7 @@ import {
   CurrencyDollarIcon, EnvelopeIcon
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import { API_URL } from '../contexts/AuthContext';
 
 const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
   const [lineItems, setLineItems] = useState([]);
@@ -24,7 +25,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
   const { data: biddersData } = useQuery(
     'available-bidders',
     async () => {
-      const response = await axios.get(`${process.env.BASE_URL}/api/bidders`, {
+      const response = await axios.get(`${API_URL}/api/bidders`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data || [];
@@ -38,7 +39,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
   const { data: existingBid } = useQuery(
     ['existing-bid', tender?._id],
     async () => {
-      const response = await axios.get(`${process.env.BASE_URL}/api/bids/my-bid/${tender?._id}`, {
+      const response = await axios.get(`${API_URL}/api/bids/my-bid/${tender?._id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data.data;
@@ -155,7 +156,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
 
       console.log('📤 Submitting bid:', { tenderId: tender._id, bidderId: selectedBidderId, items: lineItems.length });
 
-      const response = await axios.post(`${process.env.BASE_URL}/api/bids`, bidData, {
+      const response = await axios.post(`${API_URL}/api/bids`, bidData, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data;

@@ -16,6 +16,7 @@ import {
   FunnelIcon
 } from '@heroicons/react/24/outline';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { API_URL } from '../contexts/AuthContext';
 
 const CompareTenders = () => {
   const navigate = useNavigate();
@@ -31,7 +32,7 @@ const CompareTenders = () => {
       if (searchTerm) params.append('search', searchTerm);
       if (statusFilter) params.append('status', statusFilter);
       
-      const response = await axios.get(`${process.env.BASE_URL}/api/tenders?${params}`, {
+      const response = await axios.get(`${API_URL}/api/tenders?${params}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       return response.data.data;
