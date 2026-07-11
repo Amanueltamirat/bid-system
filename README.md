@@ -119,66 +119,66 @@ A comprehensive web-based procurement management system that digitizes the entir
 
 ---
 
-## 🔄 System Workflow
-STEP 1: CREATE TENDER
-├── Admin/Procurement creates tender with items
-├── Import items manually or via Excel
-├── Set evaluation criteria weights
-├── Set timeline (deadline, dates)
-└── Status: DRAFT
+### 🔄 System Workflow
+## STEP 1: CREATE TENDER
+- Admin/Procurement creates tender with items
+- Import items manually or via Excel
+- Set evaluation criteria weights
+- Set timeline (deadline, dates)
+- Status: DRAFT
 
-STEP 2: PUBLISH TENDER
-├── Admin reviews and publishes
-├── Email notifications sent to all registered bidders
-└── Status: PUBLISHED
+## STEP 2: PUBLISH TENDER
+- Admin reviews and publishes
+- Email notifications sent to all registered bidders
+- Status: PUBLISHED
 
-STEP 3: SUBMIT BIDS
-├── Bidders view published tenders
-├── Fill unit prices for each item
-├── Upload compliance documents
-├── AI analyzes: compliance, shelf-life, equivalency
-├── Auto-scoring: Technical, Financial, Delivery, Compliance
-├── Confirmation email sent to bidder
-└── Status: SUBMITTED
+## STEP 3: SUBMIT BIDS
+- Bidders view published tenders
+-  Fill unit prices for each item
+-   pload compliance documents
+-  analyzes: compliance, shelf-life, equivalency
+-   Auto-scoring: Technical, Financial, Delivery, Compliance
+-     Confirmation email sent to bidder
+-  Status: SUBMITTED
 
-STEP 4: START EVALUATION
-├── Admin clicks "Start Evaluation"
-├── All bids scored by evaluation engine
-└── Status: UNDER_EVALUATION
+## STEP 4: START EVALUATION
+ - Admin clicks "Start Evaluation"
+ - All bids scored by evaluation engine
+ -  Status: UNDER_EVALUATION
 
-STEP 5: EVALUATE & SCORE
-├── Committee reviews each bid
-├── Adjust scores with sliders (0-100)
-├── Add evaluation comments
-├── Submit final evaluation
-└── All bids scored
+## STEP 5: EVALUATE & SCORE
+ - Committee reviews each bid
+ -  Adjust scores with sliders (0-100)
+ -   Add evaluation comments
+ -    Submit final evaluation
+ -   All bids scored
 
-STEP 6: COMPARE & SELECT
-├── View side-by-side comparison matrix
-├── Auto-highlighted best prices per item (green)
-├── Click to select preferred bidder per item (blue)
-├── Rankings with scores
-└── Winners selected
+ ## STEP 6: COMPARE & SELECT
+ - View side-by-side comparison matrix
+ -  Auto-highlighted best prices per item (green)
+ -   Click to select preferred bidder per item (blue)
+ -    Rankings with scores
+ -     Winners selected
 
-STEP 7: COMMITTEE VOTE
-├── Committee members cast votes
-├── APPROVE / REJECT / ABSTAIN
-├── Track voting progress
-├── Quorum required: 50%+
-└── Majority decision recorded
+## STEP 7: COMMITTEE VOTE
+ - Committee members cast votes
+ - APPROVE / REJECT / ABSTAIN
+ -  Track voting progress
+ -  Quorum required: 50%+
+ -   Majority decision recorded
 
-STEP 8: AWARD TENDER
-├── Department Head reviews selections
-├── Confirms award
-├── Winners notified via email
-└── Status: AWARDED
+## STEP 8: AWARD TENDER
+ - Department Head reviews selections
+ -  Confirms award
+ -   Winners notified via email
+ -    Status: AWARDED
 
-STEP 9: VIEW WINNERS
-├── Winners page shows all awarded items
-├── Item-by-item breakdown
-├── Award values and details
-├── Download award letters
-└── Complete ✅
+## STEP 9: VIEW WINNERS
+- Winners page shows all awarded items
+-  Item-by-item breakdown
+-   Award values and details
+-     Download award letters
+-  Complete 
 
 text
 
