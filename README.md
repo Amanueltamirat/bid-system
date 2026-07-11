@@ -264,8 +264,6 @@ SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_app_password
 EMAIL_FROM=noreply@hospital-procurement.com
 
-# OpenAI (Optional - for enhanced AI features)
-OPENAI_API_KEY=your_openai_api_key
 🔑 Default Credentials
 Hospital Staff
 Role	Email	Password
@@ -279,7 +277,6 @@ Viewer	viewer@hospital.com	Viewer123!
 External
 Role	Email	Password
 Bidder	bidder@medtech.com	Bidder123!
-⚠️ Important: Change all passwords in production environment!
 
 📡 API Endpoints
 Base URL: http://localhost:5000/api
