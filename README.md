@@ -2,7 +2,7 @@
 
 A comprehensive web-based procurement management system that digitizes the entire procurement lifecycle - from tender creation to contract awarding.
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
+
 ![Node](https://img.shields.io/badge/node-%3E%3D18.0-green.svg)
 ![React](https://img.shields.io/badge/react-18.2-blue.svg)
 ![MongoDB](https://img.shields.io/badge/mongodb-7.0-green.svg)
