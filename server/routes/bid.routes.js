@@ -267,97 +267,6 @@ router.get('/tender/:tenderId/evaluation', protect, async (req, res) => {
 });
 
 // ============================================
-// POST /api/bids/:bidId/evaluate
-// ============================================
-// router.post('/:bidId/evaluate', protect, async (req, res) => {
-//   try {
-//     const { bidId } = req.params;
-//     const { scores, comments, evaluationType } = req.body;
-    
-//     console.log('📝 Evaluate bid:', bidId, req.body); // Debug log
-
-//     const bid = await Bid.findById(bidId);
-//     if (!bid) {
-//       return res.status(404).json({ success: false, message: 'Bid not found' });
-//     }
-
-//      // Update scores
-//     if (scores) {
-//       if (scores.technical !== undefined) bid.technicalScore = parseInt(scores.technical) || 0;
-//       if (scores.financial !== undefined) bid.financialScore = parseInt(scores.financial) || 0;
-//       if (scores.delivery !== undefined) bid.deliveryScore = parseInt(scores.delivery) || 0;
-//       if (scores.compliance !== undefined) bid.complianceScore = parseInt(scores.compliance) || 0;
-//     }
-
-//      // Calculate weighted score
-//     const tender = await Tender.findById(bid.tender);
-//     if (tender) {
-//       const weights = tender.evaluationCriteria;
-//       bid.totalWeightedScore = 
-//         ((bid.technicalScore * weights.technicalWeight) / 100) +
-//         ((bid.financialScore * weights.financialWeight) / 100) +
-//         ((bid.deliveryScore * weights.deliveryWeight) / 100) +
-//         ((bid.complianceScore * weights.complianceWeight) / 100);
-//     }
-
-//      // Add evaluation comment
-    
-//      if (comments?.general) {
-//       bid.evaluationComments.push({
-//         user: req.user._id,
-//         comment: comments.general,
-//         timestamp: new Date(),
-//         category: evaluationType?.toUpperCase() || 'GENERAL'
-//       });
-//     }
-
-//     // if (evaluationType === 'technical') {
-//     //   bid.technicalScore = calculateCategoryScore(scores);
-//     //   bid.evaluationDetails.technicalEvaluation = {
-//     //     score: bid.technicalScore,
-//     //     evaluator: req.user._id,
-//     //     evaluatedAt: new Date(),
-//     //     comments: comments?.technical || ''
-//     //   };
-//     // } else if (evaluationType === 'financial') {
-//     //   bid.financialScore = calculateCategoryScore(scores);
-//     //   bid.evaluationDetails.financialEvaluation = {
-//     //     score: bid.financialScore,
-//     //     evaluator: req.user._id,
-//     //     evaluatedAt: new Date(),
-//     //     comments: comments?.financial || ''
-//     //   };
-//     // } else if (evaluationType === 'delivery') {
-//     //   bid.deliveryScore = calculateCategoryScore(scores);
-//     //   bid.evaluationDetails.deliveryEvaluation = {
-//     //     score: bid.deliveryScore,
-//     //     evaluator: req.user._id,
-//     //     evaluatedAt: new Date(),
-//     //     comments: comments?.delivery || ''
-//     //   };
-//     // } else if (evaluationType === 'compliance') {
-//     //   bid.complianceScore = calculateCategoryScore(scores);
-//     //   bid.evaluationDetails.complianceEvaluation = {
-//     //     score: bid.complianceScore,
-//     //     evaluator: req.user._id,
-//     //     evaluatedAt: new Date(),
-//     //     comments: comments?.compliance || ''
-//     //   };
-//     // }
-
-//     await bid.calculateScores();
-
-//     console.log('✅ Evaluation saved:', bid.totalWeightedScore); // Debug
-   
-
-//     await bid.save();
-
-//     res.json({ success: true, data: bid, message: 'Evaluation saved' });
-
-//   } catch (error) {
-//     res.status(500).json({ success: false, message: error.message });
-//   }
-// });
 router.post('/:bidId/evaluate', protect, async (req, res) => {
   try {
     const { bidId } = req.params;
@@ -524,7 +433,7 @@ router.get('/:bidId', protect, async (req, res) => {
 });
 // GET /api/bids/my-bid/:tenderId - Get current bidder's bid for a tender
 router.get('/my-bid/:tenderId', protect, async (req, res) => {
-s.status(500).json({ success: false, message: error.message });
+
   try {
     const { tenderId } = req.params;
     const userId = req.user._id;

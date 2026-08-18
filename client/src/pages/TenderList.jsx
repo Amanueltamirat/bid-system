@@ -161,7 +161,7 @@ const tabs = isBidder ? bidderTabs : innerTabs;
     const isActive = !isAwarded && !isCancelled;
     const isDraft = tender.status === 'DRAFT';
 
-    const getDaysRemaining = () => {
+ const getDaysRemaining = () => {
       if (!tender.timeline?.submissionDeadline) return null;
       const days = Math.ceil((new Date(tender.timeline.submissionDeadline) - new Date()) / (1000 * 60 * 60 * 24));
       if (days < 0) return { text: 'Closed', urgent: false };
@@ -169,7 +169,8 @@ const tabs = isBidder ? bidderTabs : innerTabs;
       return { text: `${days} day${days !== 1 ? 's' : ''} left`, urgent: days <= 3 };
     };
 
-    const daysInfo = getDaysRemaining();
+  const daysInfo = getDaysRemaining();
+    // console.log(daysInfo)
 
     return (
       <motion.div
@@ -190,8 +191,8 @@ const tabs = isBidder ? bidderTabs : innerTabs;
                 <p className="text-xs text-gray-500 font-mono">{tender.tenderNumber}</p>
               </div>
               <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ml-2 flex-shrink-0 ${statusBadge.bg} ${statusBadge.text}`}>
-                <StatusIcon className="h-3 w-3 mr-1" />
-                {statusBadge.label}
+              <StatusIcon className="h-3 w-3 mr-1" />
+               {daysInfo.text == 'Closed' ? daysInfo.text : statusBadge.label}
               </span>
             </div>
 

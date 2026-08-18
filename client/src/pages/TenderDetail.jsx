@@ -127,6 +127,17 @@ const { data: myBid } = useQuery(
 
 console.log(canSubmitBid)
 
+ const getDaysRemaining = () => {
+      if (!tender.timeline?.submissionDeadline) return null;
+      const days = Math.ceil((new Date(tender.timeline.submissionDeadline) - new Date()) / (1000 * 60 * 60 * 24));
+      if (days < 0) return { text: 'Closed', urgent: false };
+      if (days === 0) return { text: 'Closes today', urgent: true };
+      return { text: `${days} day${days !== 1 ? 's' : ''} left`, urgent: days <= 3 };
+    };
+
+  const daysInfo = getDaysRemaining();
+
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ========== HEADER ========== */}
@@ -141,7 +152,7 @@ console.log(canSubmitBid)
                 <div className="flex items-center space-x-3">
                   <h1 className="text-2xl font-bold text-gray-900">{tender.title}</h1>
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-${statusBadge.color}-100 text-${statusBadge.color}-800`}>
-                    <StatusIcon className="h-3 w-3 mr-1" />{statusBadge.label}
+                    <StatusIcon className="h-3 w-3 mr-1" />{daysInfo.text == 'Closed' ? daysInfo.text : statusBadge.label}
                   </span>
                 </div>
                 <p className="text-sm text-gray-500 mt-1">
@@ -160,7 +171,7 @@ console.log(canSubmitBid)
               )}
               {tender.status === 'PUBLISHED' && (
                 <>
-                  {canSubmitBid && <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"><DocumentTextIcon className="h-4 w-4 mr-2" />Submit Bid</button>}
+                  {canSubmitBid && daysInfo.text !== 'Closed' &&  <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"><DocumentTextIcon className="h-4 w-4 mr-2" />Submit Bid</button> }
 
                   {canStartEvaluation && <button onClick={() => startEvaluationMutation.mutate()} 
                   
@@ -187,19 +198,21 @@ console.log(canSubmitBid)
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           {[
             { label: 'Total Items', value: tender.items?.length || 0, icon: DocumentTextIcon, color: 'text-blue-500' },
-            { label: 'Estimated Value', value: `$${tender.totalEstimatedValue?.toLocaleString() || 0}`, icon: CurrencyDollarIcon, color: 'text-green-500' },
+            // { label: 'Estimated Value', value: `$${tender.totalEstimatedValue?.toLocaleString() || 0}`, icon: CurrencyDollarIcon, color: 'text-green-500' },
             { label: 'Bids Received', value: bids?.length || 0, icon: BuildingOfficeIcon, color: 'text-purple-500' },
             { label: 'Days Remaining', value: tender.timeline?.submissionDeadline ? Math.max(0, Math.ceil((new Date(tender.timeline.submissionDeadline) - new Date()) / (1000 * 60 * 60 * 24))) : '-', icon: CalendarIcon, color: 'text-orange-500' },
           ].map((stat, i) => (
             <div key={i} className="bg-white rounded-lg shadow-sm p-4 flex items-center justify-between">
-              <div><p className="text-sm text-gray-500">{stat.label}</p><p className="text-2xl font-bold">{stat.value}</p></div>
+              <div><p className="text-sm text-gray-500">{stat.label}</p>
+              <p className="text-2xl font-bold">{stat.value}</p>
+              </div>
               <stat.icon className={`h-8 w-8 ${stat.color}`} />
             </div>
           ))}
         </div>
 
         {/* ========== TABS ========== */}
-        <Tab.Group selectedIndex={selectedTab} onChange={setSelectedTab}>
+         { !isBidder &&  <Tab.Group selectedIndex={selectedTab} onChange={setSelectedTab}>
           <Tab.List className="flex space-x-1 rounded-xl bg-white p-1 shadow-sm mb-6">
             {['Overview', 'Items', 'Bids', 'Documents', 'Committee', 'Audit Trail'].map(tab => (
               <Tab key={tab} className={({ selected }) => `w-full rounded-lg py-2.5 text-sm font-medium ${selected ? 'bg-blue-600 text-white shadow' : 'text-gray-700 hover:bg-gray-100'}`}>
@@ -371,7 +384,8 @@ console.log(canSubmitBid)
               <AuditTrail auditLog={tender.auditTrail} />
             </Tab.Panel>
           </Tab.Panels>
-        </Tab.Group>
+        </Tab.Group> }
+
       </div>
 
       {/* ========== MODALS ========== */}
