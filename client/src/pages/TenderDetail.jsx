@@ -161,7 +161,10 @@ console.log(canSubmitBid)
               {tender.status === 'PUBLISHED' && (
                 <>
                   {canSubmitBid && <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"><DocumentTextIcon className="h-4 w-4 mr-2" />Submit Bid</button>}
-                  {canStartEvaluation && <button onClick={() => startEvaluationMutation.mutate()} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center"><CheckCircleIcon className="h-4 w-4 mr-2" />Start Evaluation</button>}
+
+                  {canStartEvaluation && <button onClick={() => startEvaluationMutation.mutate()} 
+                  
+                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center"><CheckCircleIcon className="h-4 w-4 mr-2" />Start Evaluation</button>}
                   {(canPublishTender || canEditTender) && <button onClick={() => setShowCancelDialog(true)} className="px-4 py-2 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 flex items-center"><StopIcon className="h-4 w-4 mr-2" />Cancel</button>}
                 </>
               )}

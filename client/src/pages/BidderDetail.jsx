@@ -65,6 +65,7 @@ const BidderDetail = () => {
       const response = await axios.post(`${API_URL}/api/bidders/${id}/verify`, {}, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
+      console.log(response.data)
       return response.data;
     },
     {

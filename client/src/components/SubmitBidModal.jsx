@@ -28,6 +28,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
       const response = await axios.get(`${API_URL}/api/bidders`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
+      console.log(response.data)
       return response.data || [];
     },
     { enabled: isOpen }
@@ -42,6 +43,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
       const response = await axios.get(`${API_URL}/api/bids/my-bid/${tender?._id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
+      console.log(response)
       return response.data.data;
     },
     { enabled: isOpen && !!tender?._id }
@@ -60,7 +62,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
           unitPrice: '',
           quantity: item.quantity,
           manufacturer: '',
-          country: 'USA',
+          country: 'ETH',
           leadTimeDays: 30,
           compliesWithTender: true
         }))
@@ -214,7 +216,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-5 rounded-t-2xl text-center">
+            <div className="bg-linear-to-r from-green-500 to-emerald-600 px-6 py-5 rounded-t-2xl text-center">
               <div className="inline-flex p-3 bg-white/20 rounded-full mb-3">
                 <CheckCircleIcon className="h-8 w-8 text-white" />
               </div>
@@ -310,7 +312,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4 rounded-t-2xl sticky top-0 z-10">
+          <div className="bg-linear-to-r from-green-500 to-emerald-600 px-6 py-4 rounded-t-2xl sticky top-0 z-10">
             <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <DocumentTextIcon className="h-6 w-6 text-white mr-3" />
