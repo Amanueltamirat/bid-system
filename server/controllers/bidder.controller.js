@@ -291,6 +291,51 @@ export const blacklistBidder = async(req, res) => {
     }
 };
 
+export const getMyBidderProfile = async( req, res ) =>{
+    try {
+        const userId = req.user._id;
+        const userEmail = req.user.email;
+
+        console.log('Finding bidder profile for:', userEmail);
+
+        let bidder = await Bidder.findOne({ registeredBy: userId});
+        if(!bidder) {
+            bidder = await Bidder.findOne({ 'primaryContact.email': userEmail});
+        };
+
+        if(!bidder) {
+            bidder = await Bidder.findOne({'contactInfo.email': userEmail})
+        }
+
+        if(!bidder) {
+         return res.status(404).json({
+            message: 'No bidder profile found for this user. please contact admin to register as a bidder.'
+         })   
+        };
+
+        if(bidder.status !== 'ACTIVE') {
+            return res.status(400).json({
+                success:false,
+                message:`Your bidder account is ${bidder.status}. Only Active bidders can submit bids.`
+            })
+        }
+        res.json({
+            success:true,
+            data: {
+                _id:bidder._id,
+                companyName:bidder.companyName,
+                registrationNumber:bidder.registrationNumber,
+                status:bidder.status,
+                contactInfo:bidder.contactInfo,
+                primaryContact:bidder.primaryContact
+            }
+        })
+    } catch (error) {
+        console.error('Get my bidder profile error', error);
+        res.status(500).json({ success: false, message:error.message})
+    }
+}
+
 //  bidder statistics 
 
 export const getBidderStats = async( req, res ) =>{

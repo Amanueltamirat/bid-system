@@ -8,7 +8,8 @@ import {
   updateBidder,
   verifyBidder,
   blacklistBidder,
-  getBidderStats
+  getBidderStats,
+  getMyBidderProfile
 } from '../controllers/bidder.controller.js';
 
 
@@ -27,8 +28,9 @@ const bidderValidation = [
 ];
 
 router.post('/', protect,bidderValidation, registerBidder);
-router.get('/', protect, getBidders);
+router.get('/my-profile', protect, getMyBidderProfile)
 router.get('/stats', protect, getBidderStats);
+router.get('/', protect, getBidders);
 router.get('/:id', protect, getBidder);
 router.put('/:id', protect, updateBidder);
 router.post('/:id/verify', protect, authorize('ADMIN', 'PROCUREMENT_OFFICER'), verifyBidder);

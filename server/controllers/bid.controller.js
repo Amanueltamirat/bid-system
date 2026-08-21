@@ -430,85 +430,77 @@ export const submitBid = async (req, res, next) => {
     const { tenderId, bidderId, lineItems, paymentTerms, validityPeriod } = req.body;
 
     console.log('📤 Bid Submission Started');
-    console.log('  Tender:', tenderId);
+    console.log('  User:', req.user._id, '-', req.user.email);
     console.log('  Bidder:', bidderId);
-    console.log('  Items:', lineItems?.length);
+    console.log('  Tender:', tenderId);
+
+    // ============================================
+    // SECURITY: Verify the bidder belongs to this user
+    // ============================================
+    const bidder = await Bidder.findById(bidderId);
+    if (!bidder) {
+      return res.status(404).json({ success: false, message: 'Bidder not found' });
+    }
+
+    // Check if this bidder is linked to the current user
+    const isOwner = 
+      bidder.registeredBy?.toString() === req.user._id.toString() ||
+      bidder.primaryContact?.email === req.user.email ||
+      bidder.contactInfo?.email === req.user.email;
+
+    if (!isOwner) {
+      console.error('❌ SECURITY: User tried to submit bid for another bidder');
+      return res.status(403).json({ 
+        success: false, 
+        message: 'You are not authorized to submit bids for this bidder. Please use your own bidder account.' 
+      });
+    }
+
+    console.log('✅ Ownership verified:', bidder.companyName);
+
+    // Check bidder status
+    if (bidder.status !== 'ACTIVE') {
+      return res.status(400).json({ 
+        success: false, 
+        message: `Your bidder account is ${bidder.status}. Only ACTIVE bidders can submit bids.` 
+      });
+    }
 
     // ============================================
     // VALIDATE TENDER
     // ============================================
     const tender = await Tender.findById(tenderId);
     if (!tender) {
-      console.log('❌ Tender not found');
       return res.status(404).json({ success: false, message: 'Tender not found' });
     }
 
-    console.log('  Tender Status:', tender.status);
+    // Check if tender is CLOSED or deadline passed
+    if (tender.status === 'CLOSED') {
+      return res.status(400).json({ success: false, message: 'This tender is CLOSED and no longer accepting bids.' });
+    }
 
-    // ✅ Allow bidding on PUBLISHED tenders ONLY
     if (tender.status !== 'PUBLISHED') {
-      console.log('❌ Tender is not accepting bids. Status:', tender.status);
       return res.status(400).json({ 
         success: false, 
-        message: `Tender is not accepting bids. Current status: ${tender.status}. Only PUBLISHED tenders can receive bids.` 
+        message: `Tender is not accepting bids. Current status: ${tender.status}.` 
       });
     }
 
     // Check deadline
-    if (tender.timeline?.submissionDeadline) {
-      const deadline = new Date(tender.timeline.submissionDeadline);
-      if (deadline < new Date()) {
-        console.log('❌ Deadline passed:', deadline);
-        return res.status(400).json({ 
-          success: false, 
-          message: 'Submission deadline has passed' 
-        });
-      }
-    }
-
-    // ============================================
-    // VALIDATE BIDDER
-    // ============================================
-    const bidder = await Bidder.findById(bidderId);
-    if (!bidder) {
-      console.log('❌ Bidder not found');
-      return res.status(400).json({ success: false, message: 'Bidder not found' });
-    }
-
-    console.log('  Bidder:', bidder.companyName, '- Status:', bidder.status);
-
-    if (bidder.status === 'BLACKLISTED') {
-      return res.status(400).json({ success: false, message: 'Bidder is blacklisted' });
-    }
-    if (bidder.status !== 'ACTIVE') {
+    const now = new Date();
+    const deadline = tender.timeline?.submissionDeadline ? new Date(tender.timeline.submissionDeadline) : null;
+    
+    if (deadline && deadline < now) {
+      tender.status = 'CLOSED';
+      await tender.save();
       return res.status(400).json({ 
         success: false, 
-        message: `Bidder is not active. Current status: ${bidder.status}` 
+        message: `Submission deadline has passed (${deadline.toLocaleDateString()}). This tender is now CLOSED.` 
       });
     }
 
     // ============================================
-    // VALIDATE LINE ITEMS
-    // ============================================
-    if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
-      return res.status(400).json({ success: false, message: 'At least one line item is required' });
-    }
-
-    // ✅ Validate each line item has required fields
-    for (const item of lineItems) {
-      if (!item.tenderItemId) {
-        return res.status(400).json({ success: false, message: 'Missing tenderItemId in line item' });
-      }
-      if (!item.unitPrice || parseFloat(item.unitPrice) <= 0) {
-        return res.status(400).json({ success: false, message: `Invalid unit price: ${item.unitPrice}` });
-      }
-      if (!item.quantity || parseInt(item.quantity) <= 0) {
-        return res.status(400).json({ success: false, message: `Invalid quantity: ${item.quantity}` });
-      }
-    }
-
-    // ============================================
-    // CHECK FOR EXISTING BID
+    // CHECK FOR EXISTING BID (Duplicate Prevention)
     // ============================================
     const existingBid = await Bid.findOne({
       tender: tenderId,
@@ -517,47 +509,96 @@ export const submitBid = async (req, res, next) => {
     });
 
     if (existingBid) {
-      console.log('❌ Duplicate bid found:', existingBid.bidNumber);
+      console.log('❌ Duplicate bid detected:', existingBid.bidNumber);
       return res.status(400).json({
         success: false,
-        message: `You have already submitted a bid (#${existingBid.bidNumber}) for this tender`
+        message: `You have already submitted a bid (#${existingBid.bidNumber}) for this tender. One bid per bidder per tender.`,
+        existingBid: {
+          bidNumber: existingBid.bidNumber,
+          totalBidValue: existingBid.totalBidValue,
+          submittedAt: existingBid.submittedAt,
+          status: existingBid.status
+        }
       });
     }
 
+    // Also check if user submitted bid via a different bidder
+    const existingByUser = await Bid.findOne({
+      tender: tenderId,
+      submittedBy: req.user._id,
+      status: { $ne: 'DRAFT' }
+    });
+
+    if (existingByUser) {
+      console.log('❌ User already submitted bid:', existingByUser.bidNumber);
+      return res.status(400).json({
+        success: false,
+        message: `You have already submitted a bid (#${existingByUser.bidNumber}) for this tender.`
+      });
+    }
+
+    console.log('✅ No duplicate bid found');
+
     // ============================================
-    // CREATE BID - Simplify line items to avoid validation issues
+    // VALIDATE LINE ITEMS
     // ============================================
-    const simplifiedLineItems = lineItems.map(item => ({
-      tenderItemId: item.tenderItemId,
-      itemCode: item.itemCode || '',
-      itemName: item.itemName || '',
-      quantity: parseInt(item.quantity) || 0,
-      unitPrice: parseFloat(item.unitPrice) || 0,
-      taxRate: 0,
-      totalPrice: (parseFloat(item.unitPrice) || 0) * (parseInt(item.quantity) || 0),
-      manufacturer: {
-        name: item.manufacturer?.name || 'N/A',
-        country: item.manufacturer?.country || 'USA'
-      },
-      technicalSpecs: {
-        compliesWithTender: item.compliesWithTender !== false,
-        equivalencyScore: 100,
-        deviations: []
-      },
-      regulatoryInfo: {},
-      qualityMetrics: {
-        shelfLife: {
-          remainingMonths: 24,
-          remainingPercent: 80,
-          compliesWithRequirement: true
-        },
-        warrantyMonths: 12
-      },
-      deliverySchedule: {
-        leadTimeDays: parseInt(item.leadTimeDays) || 30,
-        deliveryTerms: 'FOB'
+    if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
+      return res.status(400).json({ success: false, message: 'At least one line item is required' });
+    }
+
+    for (const item of lineItems) {
+      if (!item.unitPrice || parseFloat(item.unitPrice) <= 0) {
+        return res.status(400).json({ success: false, message: `Invalid unit price: ${item.unitPrice}` });
       }
-    }));
+    }
+
+// ============================================
+// CREATE BID - Fix manufacturer format
+// ============================================
+const simplifiedLineItems = lineItems.map(item => {
+
+  let manufacturerObj = { name: 'N/A', country: 'ETH' };
+  
+  if (typeof item.manufacturer === 'string') {
+    manufacturerObj = { name: item.manufacturer, country: 'ETH' };
+  } else if (typeof item.manufacturer === 'object' && item.manufacturer !== null) {
+    manufacturerObj = {
+      name: item.manufacturer.name || 'N/A',
+      country: item.manufacturer.country || 'ETH'
+    };
+  }
+
+  return {
+    tenderItemId: item.tenderItemId,
+    itemCode: String(item.itemCode || ''),
+    itemName: String(item.itemName || ''),
+    quantity: parseInt(item.quantity) || 0,
+    unitPrice: parseFloat(item.unitPrice) || 0,
+    taxRate: 0,
+    totalPrice: (parseFloat(item.unitPrice) || 0) * (parseInt(item.quantity) || 0),
+    manufacturer: manufacturerObj,  // ✅ Proper object
+    technicalSpecs: {
+      compliesWithTender: item.compliesWithTender !== false,
+      equivalencyScore: 100,
+      deviations: []
+    },
+    regulatoryInfo: {},
+    qualityMetrics: {
+      shelfLife: {
+        manufacturingDate: new Date('2024-01-01'),
+        expiryDate: new Date('2027-01-01'),
+        remainingMonths: 24,
+        remainingPercent: 80,
+        compliesWithRequirement: true
+      },
+      warrantyMonths: 12
+    },
+    deliverySchedule: {
+      leadTimeDays: 30,
+      deliveryTerms: 'FOB'
+    }
+  };
+});
 
     const bid = new Bid({
       tender: tenderId,
@@ -565,33 +606,19 @@ export const submitBid = async (req, res, next) => {
       submittedBy: req.user.id,
       lineItems: simplifiedLineItems,
       paymentTerms: paymentTerms || '60_DAYS',
-      validityPeriod: validityPeriod || {
-        validUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-        extensionPossible: true
-      },
+      validityPeriod: validityPeriod || { validUntil: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), extensionPossible: true },
       status: 'SUBMITTED',
       submittedAt: new Date()
     });
 
-    console.log('  Creating bid with', simplifiedLineItems.length, 'items');
-
     await bid.save();
     console.log('✅ Bid saved:', bid.bidNumber);
-
-    // Calculate scores (wrap in try-catch to not block submission)
-    try {
-      await bid.calculateScores();
-      console.log('✅ Scores calculated');
-    } catch (scoreErr) {
-      console.error('⚠️ Score calculation failed:', scoreErr.message);
-    }
 
     // Update tender statistics
     try {
       await tender.updateBidStatistics();
-      console.log('✅ Tender statistics updated');
-    } catch (statErr) {
-      console.error('⚠️ Statistics update failed:', statErr.message);
+    } catch (err) {
+      console.error('⚠️ Stats update failed:', err.message);
     }
 
     // Send confirmation email
@@ -603,7 +630,7 @@ export const submitBid = async (req, res, next) => {
           tenderTitle: tender.title,
           tenderNumber: tender.tenderNumber,
           totalValue: bid.totalBidValue,
-          itemsCount: simplifiedLineItems.length,
+          itemsCount: lineItems.length,
           submittedAt: bid.submittedAt,
           tenderId: tender._id
         });
@@ -611,8 +638,6 @@ export const submitBid = async (req, res, next) => {
     } catch (emailErr) {
       console.error('⚠️ Email failed:', emailErr.message);
     }
-
-    console.log('✅ Bid submission complete');
 
     res.status(201).json({
       success: true,
@@ -625,17 +650,12 @@ export const submitBid = async (req, res, next) => {
     
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map(err => err.message);
-      console.error('Validation errors:', messages);
       return res.status(400).json({ success: false, message: messages.join(', ') });
-    }
-    
-    if (error.code === 11000) {
-      return res.status(400).json({ success: false, message: 'Duplicate bid detected' });
     }
     
     res.status(500).json({ success: false, message: error.message || 'Failed to submit bid' });
   }
-};
+};;
 
 // @desc    Get my bids
 // @route   GET /api/bids/my-bids
