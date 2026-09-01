@@ -42,7 +42,19 @@ ChartJS.register(
 
 const Dashboard = () => {
   const { isBidder, isInnerCircle, user } = useAuth();
-  const [timeRange, setTimeRange] = useState('month');
+  const [timeRange, setTimeRange] = useState('month'); 
+  
+
+  const { data, isLoading } = useQuery('dashboard-data', async () => {
+  const [stats, tenders, analytics, insights] = await Promise.all([
+    axios.get('/dashboard/stats'),
+    axios.get('/dashboard/active-tenders?limit=5'),
+    axios.get(`/dashboard/analytics?range=${timeRange}`),
+    axios.get('/ai/dashboard-insights')
+  ]);
+  
+  return { stats: stats.data.data, tenders: tenders.data.data, analytics: analytics.data.data, insights: insights.data.data };
+}, { staleTime: 5 * 60 * 1000 });
 
   // ✅ Helper to get auth header
   const getAuthHeaders = () => ({
@@ -246,11 +258,11 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
                 Here's what's happening with procurement today
               </p>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-1">
               <select
                 value={timeRange}
                 onChange={(e) => setTimeRange(e.target.value)}
-                className="px-4 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+                className="px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 w-[42%]"
               >
                 <option value="week">This Week</option>
                 <option value="month">This Month</option>
@@ -259,7 +271,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
               </select>
               <Link
                 to="/reports"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className=" px-2 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
                 Generate Report
               </Link>
@@ -278,28 +290,28 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
           <StatCard
             title="Active Tenders"
             value={stats?.activeTenders || 0}
-            icon={<DocumentTextIcon className="h-6 w-6" />}
+            icon={<DocumentTextIcon className="h-4 w-6" />}
             trend={stats?.tenderTrend || 0}
             color="blue"
           />
           <StatCard
             title="Under Evaluation"
             value={stats?.underEvaluation || 0}
-            icon={<ClockIcon className="h-6 w-6" />}
+            icon={<ClockIcon className="h-4 w-6" />}
             trend={stats?.evaluationTrend || 0}
             color="yellow"
           />
           <StatCard
             title="Total Procurement Value"
             value={`$${(stats?.totalValue || 0).toLocaleString()}`}
-            icon={<CurrencyDollarIcon className="h-6 w-6" />}
+            icon={<CurrencyDollarIcon className="h-4 w-6" />}
             trend={stats?.valueTrend || 0}
             color="green"
           />
           <StatCard
             title="Cost Savings"
             value={`$${(stats?.savings || 0).toLocaleString()}`}
-            icon={<ArrowTrendingUpIcon className="h-6 w-6" />}
+            icon={<ArrowTrendingUpIcon className="h-4 w-6" />}
             trend={stats?.savingsTrend || 0}
             color="purple"
           />
@@ -341,7 +353,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
         </div>
 
         {/* Savings Comparison */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl shadow-sm p-6 mb-8">
+        {/* <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl shadow-sm p-6 mb-8">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Cost Savings Analysis</h3>
           <div className="h-80">
             <Bar data={savingsData} options={{
@@ -350,7 +362,7 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
               scales: { y: { beginAtZero: true, ticks: { callback: (value) => `$${value.toLocaleString()}` } } }
             }} />
           </div>
-        </motion.div>
+        </motion.div> */}
 
         {/* Bottom Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

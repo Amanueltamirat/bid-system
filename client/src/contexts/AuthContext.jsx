@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useCallback } from 'react';
 
 const AuthContext = createContext();
-export const API_URL = import.meta.env.REACT_APP_API_URL || 'http://localhost:5000'
+export const API_URL = import.meta.env.VITE_API_URL || 'https://bid-system-backend.onrender.com'
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

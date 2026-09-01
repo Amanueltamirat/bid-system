@@ -102,7 +102,7 @@ const innerTabs = [
       });
       return response.data;
     },
-    { keepPreviousData: true }
+    { keepPreviousData: true, staleTime: 30 * 1000 }
   );
 
   // Fetch filter options
@@ -190,7 +190,7 @@ const tabs = isBidder ? bidderTabs : innerTabs;
                 <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2">{tender.title}</h3>
                 <p className="text-xs text-gray-500 font-mono">{tender.tenderNumber}</p>
               </div>
-              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ml-2 flex-shrink-0 ${statusBadge.bg} ${statusBadge.text}`}>
+              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ml-2 shrink-0 ${statusBadge.bg} ${statusBadge.text}`}>
               <StatusIcon className="h-3 w-3 mr-1" />
                {daysInfo.text == 'Closed' ? daysInfo.text : statusBadge.label}
               </span>
@@ -201,10 +201,10 @@ const tabs = isBidder ? bidderTabs : innerTabs;
             )}
 
             <div className="flex items-center text-sm text-gray-500">
-              <BuildingOfficeIcon className="h-4 w-4 mr-1 flex-shrink-0" />
+              <BuildingOfficeIcon className="h-4 w-4 mr-1 shrink-0" />
               <span className="truncate">{tender.department}</span>
-              <span className="mx-2 flex-shrink-0">•</span>
-              <DocumentTextIcon className="h-4 w-4 mr-1 flex-shrink-0" />
+              <span className="mx-2 shrink-0">•</span>
+              <DocumentTextIcon className="h-4 w-4 mr-1 shrink-0" />
               <span>{tender.items?.length || 0} item{(tender.items?.length || 0) !== 1 ? 's' : ''}</span>
             </div>
           </div>

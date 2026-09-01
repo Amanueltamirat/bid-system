@@ -29,7 +29,7 @@ const Login = () => {
     
     try {
       await login(data.email, data.password);
-      toast.success('Welcome back!');
+      // toast.success('Welcome back!');
       navigate(from, { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Login failed');
@@ -39,7 +39,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 flex flex-col justify-center py-6  sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -47,11 +47,14 @@ const Login = () => {
         className="sm:mx-auto sm:w-full sm:max-w-md"
       >
         <div className="flex justify-center">
-          <div className="p-3 bg-linear-to-r from-blue-600 to-purple-600 rounded-2xl shadow-lg">
+          {/* <div className="p-3 bg-linear-to-r from-blue-600 to-purple-600 rounded-2xl shadow-lg">
             <BuildingOfficeIcon className="h-12 w-12 text-white" />
+          </div> */}
+           <div className="flex items-center h-16">
+            <img className="cursor-pointer  text-blue-600 shrink-0" src='/logo-soddo.png' alt='logo'/>
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+        <h2 className="mt-2 text-center text-3xl font-extrabold text-gray-900">
           Hospital Procurement System
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600">
@@ -63,15 +66,15 @@ const Login = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
-        className="mt-8 sm:mx-auto sm:w-full sm:max-w-md"
+        className="mt-4 sm:mx-auto sm:w-full sm:max-w-md"
       >
         <div className="bg-white py-8 px-4 shadow-xl rounded-2xl sm:px-10">
           {/* HIPAA Notice */}
           <div className="mb-6 p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <div className="flex items-start">
+            <div className="flex items-center">
               <ShieldCheckIcon className="h-5 w-5 text-blue-600 mt-0.5 mr-2 shrink-0" />
               <p className="text-xs text-blue-800">
-                This system is HIPAA (Health Insurance Portability and Accountability Act) compliant. All activities are logged and monitored.
+                {/* This system is HIPAA (Health Insurance Portability and Accountability Act) compliant. All activities are logged and monitored. */}
                 Unauthorized access is prohibited.
               </p>
             </div>
@@ -166,7 +169,7 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all"
+                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all"
               >
                 {isLoading ? (
                   <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -206,10 +209,10 @@ const Login = () => {
       {/* Footer */}
       <div className="mt-8 text-center">
         <p className="text-xs text-gray-500">
-          &copy; 2026 Hospital Procurement System. All rights reserved.
+          &copy; {new Date().getFullYear()} Hospital Procurement System. All rights reserved.
         </p>
         <p className="text-xs text-gray-400 mt-1">
-          Version 2.1.0 • HIPAA Compliant • ISO 13485 Certified
+          Version 0.9.0 • HIPAA Compliant
         </p>
       </div>
     </div>

@@ -45,7 +45,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
-      retry: 1,
+      retry: 0,
       staleTime: 5 * 60 * 1000,
     },
   },
@@ -55,15 +55,12 @@ const queryClient = new QueryClient({
 function App() {
   return (
  <QueryClientProvider client={queryClient}>
-
    <AuthProvider>
      <Router>
-
-     <Routes>
+       <Routes>
        
        <Route path="/login" element={<Login />} />
        <Route path="/unauthorized" element={<Unauthorized />} />
-       {/* ??????? */}
        <Route path="/shared-report/:shareId" element={<SharedReport />} />
        
        {/* Protected routes inside DashboardLayout */}
