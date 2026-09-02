@@ -40,6 +40,8 @@ import './styles/globals.css';
 import ErrorBoundary from './components/ErrorBoundary';
 import Winners from './pages/Winners';
 import UserManagement from './pages/UserManagement';
+import MasterItems from './pages/MasterItems';
+import SelectTenderItems from './pages/SelectTenderItems';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -72,6 +74,17 @@ function App() {
             <UserManagement />
           </ProtectedRoute>
         } /> */}
+
+        <Route path="/master-items" element={
+          // <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+          // </ProtectedRoute>
+            <MasterItems />
+        } />
+        <Route path="/tenders/select-items" element={
+          <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
+            <SelectTenderItems />
+          </ProtectedRoute>
+        } />
         <Route path="/users" element={
             <UserManagement />
         } />

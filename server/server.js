@@ -25,6 +25,7 @@ import reportRoutes from './routes/report.routes.js';
 import settingsRoutes from './routes/settings.routes.js';
 import bidderRoutes from './routes/bidder.routes.js';
 import userRoutes from './routes/user.routes.js';
+import masterItemRoutes from './routes/masterItem.routes.js';
 
 const app = express();
 
@@ -90,6 +91,7 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/bidders', bidderRoutes);
+app.use('/api/master-items', masterItemRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

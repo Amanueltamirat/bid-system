@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { useMutation } from 'react-query';
 import axios from 'axios';
@@ -20,32 +20,35 @@ import {
 import toast from 'react-hot-toast';
 import DatePicker from 'react-datepicker';
 import "react-datepicker/dist/react-datepicker.css";
-
 // Components
 import LoadingOverlay from '../components/LoadingOverlay';
 import AISpecGenerator from '../components/AISpecGenerator';
 import ExcelImport from '../components/ExcelImport';
-import { API_URL } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const CreateTender = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const preSelectedItems = location.state?.preSelectedItems || [];
+
   const [currentStep, setCurrentStep] = useState(1);
   const [showAIAssistant, setShowAIAssistant] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState([]);
 
-  const { register, control, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm({
-    defaultValues: {
-      title: '',
-      department: '',
-      category: 'OPEN',
-      items: [{
-        itemCode: '',
-        itemName: '',
-        description: '',
-        category: 'MEDICAL_DEVICE',
-        quantity: 1,
-        unit: 'Piece',
-        estimatedBudget: 0,
+  // Build initial items based on pre-selected from master list
+  const initialItems = useMemo(() => {
+    if (preSelectedItems.length > 0) {
+      return preSelectedItems.map(({ item, quantity, budget }) => ({
+        itemCode: `ITEM-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+        itemName: item.itemName,
+        description: item.description || '',
+        category: item.category,
+        quantity: quantity,
+        unit: item.unit,
+        estimatedBudget: budget,
         specifications: {
           technical: '',
           regulatory: [],
@@ -59,7 +62,38 @@ const CreateTender = () => {
           umnsCode: ''
         },
         shelfLifeRequirement: { minRemainingMonths: 18, minRemainingPercent: 75 }
-      }],
+      }));
+    }
+    return [{
+      itemCode: '',
+      itemName: '',
+      description: '',
+      category: 'MEDICAL_DEVICE',
+      quantity: 1,
+      unit: 'Piece',
+      estimatedBudget: 0,
+      specifications: {
+        technical: '',
+        regulatory: [],
+        sterility: 'STERILE',
+        coldChain: { required: false, minTemp: 2, maxTemp: 8 }
+      },
+      regulatoryRequirements: {
+        fdaClass: 'CLASS_II',
+        ceMarkRequired: true,
+        isoStandard: ['ISO_13485'],
+        umnsCode: ''
+      },
+      shelfLifeRequirement: { minRemainingMonths: 18, minRemainingPercent: 75 }
+    }];
+  }, [preSelectedItems]);
+
+  const { register, control, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm({
+    defaultValues: {
+      title: '',
+      department: user?.department || '',
+      category: 'OPEN',
+      items: initialItems,
       evaluationCriteria: {
         technicalWeight: 40,
         financialWeight: 40,
@@ -122,7 +156,7 @@ const CreateTender = () => {
   // Submit form
   const onSubmit = (data) => {
     const weights = data.evaluationCriteria;
-    const totalWeight = weights.technicalWeight + weights.financialWeight + 
+    const totalWeight = weights.technicalWeight + weights.financialWeight +
                        weights.deliveryWeight + weights.complianceWeight;
 
     if (totalWeight !== 100) {
@@ -202,7 +236,7 @@ const CreateTender = () => {
             </div>
             <button
               onClick={() => setShowAIAssistant(!showAIAssistant)}
-              className="px-4 py-2 bg-linear-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all flex items-center"
+              className="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all flex items-center"
             >
               <SparklesIcon className="h-5 w-5 mr-2" />
               AI Assistant
@@ -281,7 +315,7 @@ const CreateTender = () => {
             {currentStep === 2 && (
               <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
                 {/* Excel Import Section */}
-                <div className="bg-linear-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-semibold text-blue-900 flex items-center text-lg">
@@ -297,7 +331,7 @@ const CreateTender = () => {
                 {/* Manual Items */}
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold text-gray-900">
-                    Manual Entry ({fields.length} item{fields.length !== 1 ? 's' : ''})
+                    Items ({fields.length} item{fields.length !== 1 ? 's' : ''})
                   </h3>
                   {fields.length > 1 && (
                     <button type="button" onClick={() => replace([fields[0]])} className="text-sm text-red-600 hover:text-red-700">
@@ -394,7 +428,7 @@ const CreateTender = () => {
                 </button>
 
                 {/* Total Value */}
-                <div className="bg-linear-to-r from-blue-600 to-indigo-600 rounded-xl p-6 text-white">
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl p-6 text-white">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-blue-100 text-sm">Total Estimated Value</p>

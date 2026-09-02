@@ -10,6 +10,7 @@ import Bid from '../models/Bid.js';
 import Bidder from '../models/Bidder.js';
 import Document from '../models/Document.js';
 import AuditLog from '../models/AuditLog.js';
+import MasterItem from '../models/MasterItem.js';
 
 
 
@@ -50,7 +51,6 @@ const seedDatabase = async () => {
 
     console.log('\n🌱 Starting database seeding...\n');
 
-    // ============================================
     // 1. CREATE USERS
     // ============================================
     console.log('👤 Creating users...');
@@ -81,22 +81,21 @@ const seedDatabase = async () => {
         timezone: 'America/New_York'
       }
     });
-    
 
-    // Add bidder user
-const bidderUser = await User.create({
-  employeeId: 'EMP008',
-  email: 'bidder@medtech.com',
-  password: 'Bidder123!',
-  fullName: 'John Bidder',
-  role: 'BIDDER',
-  department: 'EXTERNAL',
-  position: 'Sales Representative',
-  phone: '+1-555-0200',
-  permissions: ['VIEW_TENDERS'],
-  isActive: true
-});
-console.log(`   ✅ Bidder: ${bidderUser.email} (Password: Bidder123!)`);
+    const bidderUser = await User.create({
+      employeeId: 'EMP008',
+      email: 'bidder@medtech.com',
+      password: 'Bidder123!',
+      fullName: 'John Bidder',
+      role: 'BIDDER',
+      department: 'EXTERNAL',
+      position: 'Sales Representative',
+      phone: '+1-555-0200',
+      permissions: ['VIEW_TENDERS'],
+      isActive: true
+    });
+    console.log(`   ✅ Bidder: ${bidderUser.email} (Password: Bidder123!)`);
+
     const procurementOfficer = await User.create({
       employeeId: 'EMP002',
       email: 'robert.wilson@hospital.com',
@@ -157,19 +156,18 @@ console.log(`   ✅ Bidder: ${bidderUser.email} (Password: Bidder123!)`);
     console.log(`   ✅ Department Head: ${departmentHead.email} (Password: Head123!)`);
 
     const cfoUser = await User.create({
-  employeeId: 'EMP006',
-  email: 'james.thompson@hospital.com',
-  password: 'CFO1234!',  // Fixed: 8 characters minimum
-  fullName: 'James Thompson',
-  role: 'CFO',
-  department: 'ADMINISTRATION',
-  position: 'Chief Financial Officer',
-  phone: '+1-555-0106',
-  permissions: ['VIEW_TENDERS', 'APPROVE_AWARDS', 'VIEW_REPORTS'],
-  isActive: true
-});
-console.log(`   ✅ CFO: ${cfoUser.email} (Password: CFO1234!)`);
-    console.log(`   ✅ CFO: ${cfoUser.email} (Password: CFO123!)`);
+      employeeId: 'EMP006',
+      email: 'james.thompson@hospital.com',
+      password: 'CFO1234!',
+      fullName: 'James Thompson',
+      role: 'CFO',
+      department: 'ADMINISTRATION',
+      position: 'Chief Financial Officer',
+      phone: '+1-555-0106',
+      permissions: ['VIEW_TENDERS', 'APPROVE_AWARDS', 'VIEW_REPORTS'],
+      isActive: true
+    });
+    console.log(`   ✅ CFO: ${cfoUser.email} (Password: CFO1234!)`);
 
     const viewerUser = await User.create({
       employeeId: 'EMP007',
@@ -545,6 +543,269 @@ console.log(`   ✅ CFO: ${cfoUser.email} (Password: CFO1234!)`);
     ]);
 
     console.log(`   ✅ Created ${bidders.length} bidders\n`);
+
+
+     console.log('📦 Creating master items...');
+
+    const masterItems = await MasterItem.insertMany([
+      // ---------- PHARMACY ----------
+      {
+        itemName: 'Paracetamol 500mg Tablets',
+        description: 'Analgesic and antipyretic tablets',
+        category: 'PHARMACEUTICAL',
+        unit: 'Box',
+        departments: ['PHARMACY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Amoxicillin 250mg Capsules',
+        description: 'Antibiotic capsules',
+        category: 'PHARMACEUTICAL',
+        unit: 'Box',
+        departments: ['PHARMACY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Insulin Glargine 100IU/ml',
+        description: 'Long-acting insulin injection',
+        category: 'PHARMACEUTICAL',
+        unit: 'Vial',
+        departments: ['PHARMACY', 'EMERGENCY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Normal Saline 0.9% 500ml',
+        description: 'Intravenous fluid for hydration',
+        category: 'PHARMACEUTICAL',
+        unit: 'Bottle',
+        departments: ['PHARMACY', 'EMERGENCY', 'SURGERY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Morphine Sulfate 10mg/ml Injection',
+        description: 'Opioid analgesic for severe pain',
+        category: 'PHARMACEUTICAL',
+        unit: 'Ampoule',
+        departments: ['PHARMACY', 'EMERGENCY', 'SURGERY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Omeprazole 20mg Capsules',
+        description: 'Proton pump inhibitor',
+        category: 'PHARMACEUTICAL',
+        unit: 'Box',
+        departments: ['PHARMACY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Ceftriaxone 1g Injection',
+        description: 'Broad-spectrum antibiotic',
+        category: 'PHARMACEUTICAL',
+        unit: 'Vial',
+        departments: ['PHARMACY', 'SURGERY', 'EMERGENCY'],
+        isActive: true,
+      },
+
+      // ---------- LABORATORY ----------
+      {
+        itemName: 'EDTA Vacutainer Tubes',
+        description: 'Blood collection tubes for hematology',
+        category: 'CONSUMABLE',
+        unit: 'Pack',
+        departments: ['LABORATORY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Serum Separator Tubes (SST)',
+        description: 'Blood collection tubes for chemistry',
+        category: 'CONSUMABLE',
+        unit: 'Pack',
+        departments: ['LABORATORY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Microscope Slides',
+        description: 'Glass slides for microscopy',
+        category: 'CONSUMABLE',
+        unit: 'Pack',
+        departments: ['LABORATORY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Cover Slips',
+        description: 'Glass coverslips for microscopy',
+        category: 'CONSUMABLE',
+        unit: 'Pack',
+        departments: ['LABORATORY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Pipette Tips 200µl',
+        description: 'Disposable pipette tips',
+        category: 'CONSUMABLE',
+        unit: 'Pack',
+        departments: ['LABORATORY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Pipette Tips 1000µl',
+        description: 'Disposable pipette tips',
+        category: 'CONSUMABLE',
+        unit: 'Pack',
+        departments: ['LABORATORY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Glucose Test Strips',
+        description: 'For blood glucose measurement',
+        category: 'DIAGNOSTIC',
+        unit: 'Pack',
+        departments: ['LABORATORY', 'PHARMACY'],
+        isActive: true,
+      },
+
+      // ---------- ORTHO IMPLANT ----------
+      {
+        itemName: 'Titanium Bone Screw 3.5mm x 20mm',
+        description: 'Cortical bone screw',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Titanium Bone Screw 3.5mm x 25mm',
+        description: 'Cortical bone screw',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Titanium Bone Plate 6 Hole',
+        description: 'Compression plate for fracture fixation',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Titanium Bone Plate 8 Hole',
+        description: 'Compression plate for fracture fixation',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Kirschner Wire 1.5mm x 150mm',
+        description: 'Smooth K-wire for fixation',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Cancellous Bone Screw 4.0mm x 30mm',
+        description: 'Partially threaded cancellous screw',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Interlocking Nail Femur 10mm x 34cm',
+        description: 'Intramedullary nail for femur fractures',
+        category: 'IMPLANT',
+        unit: 'Piece',
+        departments: ['ORTHOPEDICS'],
+        isActive: true,
+      },
+
+      // ---------- GENERAL (multi-department) ----------
+      {
+        itemName: 'Surgical Gloves Size 7.5 Sterile',
+        description: 'Latex-free sterile surgical gloves',
+        category: 'SURGICAL_SUPPLY',
+        unit: 'Pair',
+        departments: ['SURGERY', 'ORTHOPEDICS', 'EMERGENCY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Surgical Face Masks',
+        description: '3-ply disposable surgical masks',
+        category: 'CONSUMABLE',
+        unit: 'Box',
+        departments: ['PHARMACY', 'LABORATORY', 'SURGERY', 'EMERGENCY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Hand Sanitizer 500ml',
+        description: 'Alcohol-based hand sanitizer',
+        category: 'CONSUMABLE',
+        unit: 'Bottle',
+        departments: ['PHARMACY', 'LABORATORY', 'SURGERY', 'EMERGENCY', 'ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Cotton Gauze Roll 4x4',
+        description: 'Sterile cotton gauze for wound care',
+        category: 'SURGICAL_SUPPLY',
+        unit: 'Pack',
+        departments: ['SURGERY', 'EMERGENCY', 'ORTHOPEDICS'],
+        isActive: true,
+      },
+      {
+        itemName: 'Adhesive Bandages',
+        description: 'Sterile adhesive bandages',
+        category: 'CONSUMABLE',
+        unit: 'Box',
+        departments: ['PHARMACY', 'EMERGENCY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Syringe 5ml',
+        description: 'Disposable 5ml syringe',
+        category: 'CONSUMABLE',
+        unit: 'Piece',
+        departments: ['PHARMACY', 'LABORATORY', 'SURGERY', 'EMERGENCY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Syringe 10ml',
+        description: 'Disposable 10ml syringe',
+        category: 'CONSUMABLE',
+        unit: 'Piece',
+        departments: ['PHARMACY', 'LABORATORY', 'SURGERY', 'EMERGENCY'],
+        isActive: true,
+      },
+      {
+        itemName: 'IV Cannula 20G',
+        description: 'Peripheral intravenous cannula',
+        category: 'MEDICAL_DEVICE',
+        unit: 'Piece',
+        departments: ['SURGERY', 'EMERGENCY', 'PHARMACY'],
+        isActive: true,
+      },
+      {
+        itemName: 'IV Cannula 22G',
+        description: 'Peripheral intravenous cannula',
+        category: 'MEDICAL_DEVICE',
+        unit: 'Piece',
+        departments: ['SURGERY', 'EMERGENCY', 'PHARMACY'],
+        isActive: true,
+      },
+      {
+        itemName: 'Urine Collection Bag 2000ml',
+        description: 'Sterile urine drainage bag',
+        category: 'CONSUMABLE',
+        unit: 'Piece',
+        departments: ['SURGERY', 'EMERGENCY'],
+        isActive: true,
+      },
+    ]);
+
+    console.log(`   ✅ Created ${masterItems.length} master items\n`);
 
     // ============================================
     // 3. CREATE TENDERS

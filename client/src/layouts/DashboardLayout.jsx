@@ -44,6 +44,7 @@ const DashboardLayout = () => {
         { name: 'Create Tender', href: '/tenders/create', icon: ClipboardDocumentListIcon, show: isAdmin || isProcurementOfficer || isDepartmentHead },
         { name: 'Bid Comparison', href: '/compare-tenders', icon: ScaleIcon, show: isAdmin || isProcurementOfficer || isCommitteeMember || isDepartmentHead },
         { name: 'Bid Evaluation', href: '/evaluation', icon: ShieldCheckIcon, show: isAdmin || isProcurementOfficer || isCommitteeMember },
+        {name: 'Master Items', href: '/master-items',  icon: ShieldCheckIcon, show: isAdmin || isProcurementOfficer || isCommitteeMember},
       ]
     },
     {
