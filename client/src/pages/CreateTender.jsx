@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { useMutation } from 'react-query';
 import axios from 'axios';
@@ -31,7 +31,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const CreateTender = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, isDepartmentHead, isAdmin, isProcurementOfficer, canCreateTender } = useAuth();
   const preSelectedItems = location.state?.preSelectedItems || [];
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -220,6 +220,29 @@ const CreateTender = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <LoadingOverlay visible={createTenderMutation.isLoading} />
+      <div className="flex items-center space-x-3">
+                    {/* ✅ NEW: Select items from master list */}
+                    {(isDepartmentHead || isAdmin || isProcurementOfficer) && (
+                      <button
+                        onClick={() => navigate('/tenders/select-items')}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center font-medium"
+                      >
+                        <ClipboardDocumentListIcon className="h-5 w-5 mr-2" />
+                        Select from Master List
+                      </button>
+                    )}
+      
+                    {/* Manual create (existing button) */}
+                    {/* {canCreateTender && (
+                      <Link
+                        to="/tenders/create"
+                        className="px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-colors flex items-center font-medium"
+                      >
+                        <PlusIcon className="h-5 w-5 mr-2" />
+                        Create Manually
+                      </Link>
+                    )} */}
+                  </div>
 
       {/* Header */}
       <div className="bg-white border-b sticky top-0 z-10">

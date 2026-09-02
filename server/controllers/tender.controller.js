@@ -251,6 +251,36 @@ export const awardTender = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Tender not found' });
     }
 
+    // Weighted voting enforcement
+        const totalMembers = tender.committeeMembers?.length || 0;
+        const votedMembers = tender.committeeMembers?.filter((m) => m.hasVoted).length || 0;
+        const approveWeight = tender.committeeMembers
+          ?.filter((m) => m.vote === 'APPROVE')
+          .reduce((sum, m) => sum + (m.weight || 1), 0) || 0;
+        const rejectWeight = tender.committeeMembers
+          ?.filter((m) => m.vote === 'REJECT')
+          .reduce((sum, m) => sum + (m.weight || 1), 0) || 0;
+        const quorumRequired = totalMembers > 0 ? Math.ceil(totalMembers * 0.5) : 0;
+
+        if (totalMembers === 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'No committee members. Cannot award tender.',
+          });
+        }
+        if (votedMembers < quorumRequired) {
+          return res.status(400).json({
+            success: false,
+            message: `Committee quorum not reached (${votedMembers}/${totalMembers} voted).`,
+          });
+        }
+        if (approveWeight <= rejectWeight) {
+          return res.status(400).json({
+            success: false,
+            message: 'Committee has not approved by weighted majority.',
+          });
+        }
+
     if (tender.status !== 'UNDER_EVALUATION') {
       return res.status(400).json({ 
         success: false, 

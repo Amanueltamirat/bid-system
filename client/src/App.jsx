@@ -81,9 +81,9 @@ function App() {
             <MasterItems />
         } />
         <Route path="/tenders/select-items" element={
-          <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
+          // <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
+          // </ProtectedRoute>
             <SelectTenderItems />
-          </ProtectedRoute>
         } />
         <Route path="/users" element={
             <UserManagement />

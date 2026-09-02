@@ -139,7 +139,7 @@ const CommitteeManager = ({ tenderId, tenderStatus }) => {
                 <div>
                   <p className="font-medium text-sm">{member.user?.fullName || 'Unknown'}</p>
                   <p className="text-xs text-gray-500">
-                    {member.user?.department || 'N/A'} • {member.role}
+                      {member.user?.department || 'N/A'} • {member.role} • Weight: {member.weight || 1}
                   </p>
                 </div>
               </div>

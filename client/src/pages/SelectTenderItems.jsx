@@ -19,21 +19,32 @@ const SelectTenderItems = () => {
 
   const [search, setSearch] = useState('');
   const [selectedItems, setSelectedItems] = useState({}); // { itemId: { item, quantity, budget } }
-
+  const [useAllItems, setUseAllItems] = useState(false);
   // Fetch master items filtered by department
-  const { data: items, isLoading } = useQuery(
-    ['master-items', { department, search }],
-    async () => {
-      const params = new URLSearchParams();
-      if (department) params.append('department', department);
-      if (search) params.append('search', search);
-      const res = await axios.get(`${API_URL}/api/master-items?${params}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
-      return res.data.data || [];
+ const { data: items, isLoading, isError } = useQuery(
+  ['master-items', { department, search, useAllItems }],
+  async () => {
+    const params = new URLSearchParams();
+    if (!useAllItems && department) {
+      params.append('department', department);
+    }
+    if (search) params.append('search', search);
+
+    const res = await axios.get(`${API_URL}/api/master-items?${params}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    });
+    return res.data.data || [];
+  },
+  {
+    enabled: !!department || useAllItems,
+    onSuccess: (data) => {
+      // If filtered by department returned zero, automatically switch to showing all
+      if (data.length === 0 && department && !useAllItems) {
+        setUseAllItems(true);
+      }
     },
-    { enabled: !!department }
-  );
+  }
+);
 
   const toggleItem = (item) => {
     setSelectedItems((prev) => {
@@ -88,6 +99,11 @@ const SelectTenderItems = () => {
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
+        {useAllItems && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 text-sm text-yellow-800">
+            ⚠️ No items found for your department (<strong>{department}</strong>). Showing all available items.
+          </div>
+        )}
         <div>
           <h1 className="text-2xl font-bold flex items-center">
             <DocumentTextIcon className="h-7 w-7 mr-3 text-blue-600" />

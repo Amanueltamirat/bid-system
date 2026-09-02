@@ -298,7 +298,7 @@ const CommitteeVotes = ({ tender, bids, onVote, onAward }) => {
               <div className="bg-gray-50 rounded-lg p-4 mb-6">
                 <p className="text-sm font-medium text-gray-700 mb-2">Vote Summary</p>
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="flex justify-between"><span>✅ Approve:</span><span className="font-medium text-green-600">{votingStatus?.approveVotes || 0}</span></div>
+                  <div className="flex justify-between"><span>✅ Approve:</span><span className="font-medium text-green-600">{votingStatus?.approveVotes }</span></div>
                   <div className="flex justify-between"><span>❌ Reject:</span><span className="font-medium text-red-600">{votingStatus?.rejectVotes || 0}</span></div>
                   <div className="flex justify-between"><span>⏸️ Abstain:</span><span className="font-medium text-gray-600">{votingStatus?.abstainVotes || 0}</span></div>
                   <div className="flex justify-between"><span>👥 Total:</span><span className="font-medium">{votingStatus?.totalMembers || 0}</span></div>

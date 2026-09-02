@@ -181,26 +181,37 @@ const tenderSchema = new mongoose.Schema({
   },
   approvedAt: Date,
   committeeMembers: [{
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User'
-    },
-    role: {
-      type: String,
-      enum: ['CHAIRPERSON', 'TECHNICAL_EXPERT', 'FINANCIAL_EXPERT', 'MEMBER']
-    },
-    hasVoted: {
-      type: Boolean,
-      default: false
-    },
-    vote: {
-      type: String,
-      enum: ['APPROVE', 'REJECT', 'ABSTAIN', null],
-      default:null
-    },
-    voteComments: String,
-    votedAt: Date
-  }],
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  role: {
+    type: String,
+    enum: ['CHAIRPERSON', 'TECHNICAL_EXPERT', 'FINANCIAL_EXPERT', 'MEMBER'],
+    default: 'MEMBER'
+  },
+  hasVoted: {
+    type: Boolean,
+    default: false
+  },
+  vote: {
+    type: String,
+    enum: ['APPROVE', 'REJECT', 'ABSTAIN', null],
+    default: null
+  },
+  voteComments: {
+    type: String,
+    default: ''
+  },
+  votedAt: {
+    type: Date,
+    default: null
+  },
+  weight: {
+    type: Number,
+    default: 1
+  }
+}],
   budget: {
     totalEstimated: Number,
     currency: {
