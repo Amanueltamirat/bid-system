@@ -178,7 +178,7 @@ const BidComparison = () => {
         {/* ============ EXCEL-LIKE PIVOT TABLE (COMPACT) ============ */}
         <div className="bg-white rounded-lg shadow-sm overflow-hidden">
           {/* Table wrapper with horizontal and vertical scroll */}
-          <div className="overflow-auto max-h-[70vh]">
+          <div className="overflow-auto ">
             <table className="border-collapse text-[11px] leading-tight">
               <thead className="bg-gray-100 sticky top-0 z-20">
                 <tr>
@@ -186,14 +186,14 @@ const BidComparison = () => {
                     Item
                   </th>
                   {bidders.map((bidder) => (
-                    <th key={bidder.id} className="px-1 py-1.5 text-center min-w-27.5 max-w-30">
+                    <th key={bidder.id} className="px-1 py-1.5 text-center min-w-27.5">
                       <div className="font-semibold text-gray-800 truncate" title={bidder.name}>
                         {bidder.name.length > 15 ? bidder.name.substring(0, 15) + '...' : bidder.name}
                       </div>
-                      <div className="text-gray-500 text-[10px]">${bidder.totalValue?.toLocaleString()}</div>
+                      {/* <div className="text-gray-500 text-[10px]">${bidder.totalValue?.toLocaleString()}</div>
                       <div className="text-blue-600 font-bold text-[10px]">
                         {bidder.scores?.weighted?.toFixed(1)}%
-                      </div>
+                      </div> */}
                     </th>
                   ))}
                 </tr>
@@ -207,7 +207,7 @@ const BidComparison = () => {
 
                   return (
                     <tr key={item.itemId} className="hover:bg-gray-50">
-                      <td className="sticky left-0 bg-white px-2 py-1 border-b border-gray-100 font-medium">
+                      <td className="sticky left-0 bg-white px-2 py-1 border-b border-r border-gray-600 font-medium">
                         <div className="truncate" title={item.itemName}>
                           {item.itemName}
                         </div>
@@ -229,18 +229,18 @@ const BidComparison = () => {
                         const isSelected = selectedBids[item.itemId] === bidder.id;
 
                         return (
-                          <td key={bidder.id} className="px-0.5 py-0.5 text-center border-b border-gray-100">
+                          <td key={bidder.id} className="px-0.5 py-0.5 text-center border-b border-r border-gray-600 ">
                             <button
                               onClick={() => {
                                 setSelectedBids((prev) => ({ ...prev, [item.itemId]: bidder.id }));
                                 toast.success(`Selected ${bidder.name?.substring(0, 20)}`);
                               }}
-                              className={`w-full px-1 py-0.5 rounded border transition-colors ${
+                              className={` w-full px-1 py-0.5 rounded border transition-colors ${
                                 isSelected
                                   ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-300'
                                   : isBest
                                   ? 'bg-green-50 border-green-400'
-                                  : 'bg-white border-gray-200 hover:border-gray-300'
+                                  : 'bg-white border-none hover:border-gray-300'
                               }`}
                               title={`${bid.manufacturer || ''} - ${price}`}
                             >

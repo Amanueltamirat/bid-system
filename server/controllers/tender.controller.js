@@ -5,9 +5,9 @@ import EvaluationService from '../services/evaluation.service.js';
 import AutoAwardService from '../services/autoAward.service.js';
 import notificationService from '../services/notification.service.js';
 
-// @desc    Get all tenders
 
-// @route   POST /api/tenders
+
+// POST /api/tenders
 export const createTender = async (req, res) => {
   try {
     // If using FormData, parse the tenderData
@@ -65,8 +65,7 @@ export const createTender = async (req, res) => {
   }
 };
 
-// @desc    Update a tender
-// @route   PUT /api/tenders/:id
+// PUT /api/tenders/:id
 export const updateTender = async (req, res) => {
   try {
     const { id } = req.params;
@@ -182,8 +181,8 @@ export const publishTender = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
-// @desc    Cancel a tender
-// @route   POST /api/tenders/:id/cancel
+
+// POST /api/tenders/:id/cancel
 export const cancelTender = async (req, res) => {
   try {
     const { id } = req.params;
@@ -236,7 +235,6 @@ export const cancelTender = async (req, res) => {
   }
 };
 
-// @desc    Award a tender
 // @route   POST /api/tenders/:id/award
 export const awardTender = async (req, res) => {
   try {
@@ -411,7 +409,6 @@ export const awardTender = async (req, res) => {
   }
 };
 
-// @desc    Delete a tender
 // @route   DELETE /api/tenders/:id
 export const deleteTender = async (req, res) => {
   try {
@@ -524,7 +521,6 @@ export const getTenders = async (req, res) => {
   }
 };
 
-// @desc    Get single tender
 // @route   GET /api/tenders/:id
 export const getTender = async (req, res) => {
   try {
@@ -572,7 +568,7 @@ export const getTender = async (req, res) => {
     });
   }
 };
-// @desc    Get active tenders
+
 // @route   GET /api/tenders/active
 export const getActiveTenders = async (req, res) => {
   try {
@@ -597,7 +593,6 @@ export const getActiveTenders = async (req, res) => {
   }
 };
 
-// @desc    Get filter options
 // @route   GET /api/tenders/filter-options
 export const getFilterOptions = async (req, res) => {
   try {
@@ -617,8 +612,6 @@ export const getFilterOptions = async (req, res) => {
   }
 };
 
-
-// @desc    Start evaluation and score all bids
 // @route   POST /api/tenders/:id/start-evaluation
 export const startEvaluation = async (req, res) => {
   try {
@@ -703,7 +696,6 @@ export const startEvaluation = async (req, res) => {
   }
 };
 
-/// @desc    Auto-award tender (manual trigger)
 // @route   POST /api/tenders/:id/auto-award
 export const autoAwardTender = async (req, res) => {
   try {
@@ -721,7 +713,6 @@ export const autoAwardTender = async (req, res) => {
   }
 };
 
-// @desc    Run auto-award on all expired tenders
 // @route   POST /api/tenders/auto-award-all
 export const autoAwardAllTenders = async (req, res) => {
   try {

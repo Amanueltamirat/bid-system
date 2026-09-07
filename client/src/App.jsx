@@ -1,117 +1,189 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { Toaster } from 'react-hot-toast';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
-// Layouts
+import LoadingSpinner from './components/LoadingSpinner';
+import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
+
 import DashboardLayout from './layouts/DashboardLayout';
 import AuthLayout from './layouts/AuthLayout';
 
-// Components
-import ProtectedRoute from './components/ProtectedRoute';
-
-// Pages
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import TenderList from './pages/TenderList';
-import TenderDetail from './pages/TenderDetail';
-import CreateTender from './pages/CreateTender';
-import EditTender from './pages/EditTender';
-import BidComparison from './pages/BidComparison';
-import BidEvaluation from './pages/BidEvaluation';
-import SubmitBid from './pages/SubmitBid';
-import CompareTenders from './pages/CompareTenders';
-import Evaluation from './pages/Evaluation';
-import AIAssistant from './pages/AIAssistant';
-import Documents from './pages/Documents';
-import Reports from './pages/Reports';
-import Financial from './pages/Financial';
-import Committee from './pages/Committee';
-import Bidders from './pages/Bidders';
-import BidderDetail from './pages/BidderDetail';
-import BidderRegistration from './pages/BidderRegistration';
-import Settings from './pages/Settings';
-import SharedReport from './pages/SharedReport';
-import Unauthorized from './pages/Unauthorized';
-
-// Styles
-import './styles/globals.css';
-import ErrorBoundary from './components/ErrorBoundary';
-import Winners from './pages/Winners';
-import UserManagement from './pages/UserManagement';
-import MasterItems from './pages/MasterItems';
-import SelectTenderItems from './pages/SelectTenderItems';
+// Lazy pages
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const TenderList = lazy(() => import('./pages/TenderList'));
+const TenderDetail = lazy(() => import('./pages/TenderDetail'));
+const CreateTender = lazy(() => import('./pages/CreateTender'));
+const EditTender = lazy(() => import('./pages/EditTender'));
+const BidComparison = lazy(() => import('./pages/BidComparison'));
+const BidEvaluation = lazy(() => import('./pages/BidEvaluation'));
+const CompareTenders = lazy(() => import('./pages/CompareTenders'));
+const Evaluation = lazy(() => import('./pages/Evaluation'));
+const AIAssistant = lazy(() => import('./pages/AIAssistant'));
+const Documents = lazy(() => import('./pages/Documents'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Financial = lazy(() => import('./pages/Financial'));
+const Committee = lazy(() => import('./pages/Committee'));
+const Bidders = lazy(() => import('./pages/Bidders'));
+const BidderDetail = lazy(() => import('./pages/BidderDetail'));
+const BidderRegistration = lazy(() => import('./pages/BidderRegistration'));
+const Settings = lazy(() => import('./pages/Settings'));
+const SharedReport = lazy(() => import('./pages/SharedReport'));
+const Unauthorized = lazy(() => import('./pages/Unauthorized'));
+const UserManagement = lazy(() => import('./pages/UserManagement'));
+const MasterItems = lazy(() => import('./pages/MasterItems'));
+const SelectTenderItems = lazy(() => import('./pages/SelectTenderItems'));
+const Winners = lazy(() => import('./pages/Winners'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      refetchOnWindowFocus: false,
-      retry: 0,
       staleTime: 5 * 60 * 1000,
+      cacheTime: 10 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retry: 1,
+      keepPreviousData: true,
     },
   },
 });
 
+const SuspenseFallback = () => (
+  <div className="flex items-center justify-center min-h-screen bg-gray-50">
+    <LoadingSpinner />
+  </div>
+);
+
+// 🛡️ ProtectedLayout ensures auth check once for all child routes
+const ProtectedLayout = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) return <SuspenseFallback />;
+  if (!user) return <Navigate to="/login" replace />;
+
+  return <Outlet />;
+};
 
 function App() {
   return (
- <QueryClientProvider client={queryClient}>
-   <AuthProvider>
-     <Router>
-       <Routes>
-       
-       <Route path="/login" element={<Login />} />
-       <Route path="/unauthorized" element={<Unauthorized />} />
-       <Route path="/shared-report/:shareId" element={<SharedReport />} />
-       
-       {/* Protected routes inside DashboardLayout */}
-       <Route element={<DashboardLayout />}>
-         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-         <Route path="/dashboard" element={<Dashboard />} />
-         {/* <Route path="/users" element={
-          <ProtectedRoute allowedRoles={['ADMIN']}>
-            <UserManagement />
-          </ProtectedRoute>
-        } /> */}
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Router>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: { background: '#1e293b', color: '#fff' },
+              success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
+              error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
+            }}
+          />
+          <Routes>
+            {/* Public */}
+            <Route path="/login" element={<Suspense fallback={<SuspenseFallback />}><Login /></Suspense>} />
+            <Route path="/unauthorized" element={<Suspense fallback={<SuspenseFallback />}><Unauthorized /></Suspense>} />
+            <Route path="/shared-report/:shareId" element={<Suspense fallback={<SuspenseFallback />}><SharedReport /></Suspense>} />
 
-        <Route path="/master-items" element={
-          // <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
-          // </ProtectedRoute>
-            <MasterItems />
-        } />
-        <Route path="/tenders/select-items" element={
-          // <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
-          // </ProtectedRoute>
-            <SelectTenderItems />
-        } />
-        <Route path="/users" element={
-            <UserManagement />
-        } />
-         <Route path="/tenders" element={<TenderList />} />
-         <Route path="/tenders/create" element={<CreateTender />} />
-         <Route path="/tenders/:id" element={<TenderDetail />} />
-         <Route path="/tenders/:id/comparison" element={<BidComparison />} />
-         <Route path="/tenders/:id/evaluate" element={<BidEvaluation />} />
-         <Route path="/tenders/:id/edit" element={<EditTender />} />
-         <Route path="/compare-tenders" element={<CompareTenders />} />
-         <Route path="/evaluation" element={<Evaluation />} />
-         <Route path="/ai-assistant" element={<AIAssistant />} />
-         <Route path="/documents" element={<Documents />} />
-         <Route path="/reports" element={<Reports />} />
-         <Route path="/financial" element={<Financial />} />
-         <Route path="/committee" element={<Committee />} />
-         <Route path="/bidders" element={<Bidders />} />
-         <Route path="/tenders/:id/winners" element={<Winners />} />
-         <Route path="/bidders/register" element={<BidderRegistration />} />
-         <Route path="/bidders/:id" element={<BidderDetail />} />
-         <Route path="/settings" element={<Settings />} />
-       </Route>
-     </Routes>
-     </Router>
-   </AuthProvider>
- </QueryClientProvider>
- );
+            {/* Protected Layout - single auth wrapper for all dashboard pages */}
+            <Route element={<ProtectedLayout />}>
+              <Route element={<DashboardLayout />}>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+                {/* Dashboard */}
+                <Route path="/dashboard" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Dashboard /></ErrorBoundary></Suspense>} />
+
+                {/* Tenders */}
+                <Route path="/tenders" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><TenderList /></ErrorBoundary></Suspense>} />
+                <Route path="/tenders/create" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><CreateTender /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/tenders/select-items" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><SelectTenderItems /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/tenders/:id" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><TenderDetail /></ErrorBoundary></Suspense>} />
+                <Route path="/tenders/:id/edit" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><EditTender /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/tenders/:id/comparison" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'COMMITTEE_MEMBER', 'DEPARTMENT_HEAD', 'CFO']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><BidComparison /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/tenders/:id/evaluate" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'COMMITTEE_MEMBER']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><BidEvaluation /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/tenders/:id/winners" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Winners /></ErrorBoundary></Suspense>} />
+
+                {/* Comparison & Evaluation */}
+                <Route path="/compare-tenders" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><CompareTenders /></ErrorBoundary></Suspense>} />
+                <Route path="/evaluation" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Evaluation /></ErrorBoundary></Suspense>} />
+
+                {/* Tools */}
+                <Route path="/ai-assistant" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><AIAssistant /></ErrorBoundary></Suspense>} />
+                <Route path="/documents" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Documents /></ErrorBoundary></Suspense>} />
+
+                {/* Analytics */}
+                <Route path="/reports" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER', 'DEPARTMENT_HEAD', 'CFO']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Reports /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/financial" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'CFO']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Financial /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+
+                {/* Administration */}
+                <Route path="/committee" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Committee /></ErrorBoundary></Suspense>} />
+                <Route path="/bidders" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Bidders /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/bidders/register" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><BidderRegistration /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/bidders/:id" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><BidderDetail /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/users" element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><UserManagement /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/master-items" element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><MasterItems /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+                <Route path="/settings" element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Settings /></ErrorBoundary></Suspense>
+                  </ProtectedRoute>
+                } />
+              </Route>
+            </Route>
+          </Routes>
+        </Router>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
 }
 
 export default App;
