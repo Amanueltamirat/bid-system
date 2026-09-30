@@ -2,6 +2,10 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import logger from '../utils/logger.js';
+import ERPItem from '../models/ERPItem.js';
+import ERPSupplier from '../models/ERPSupplier.js';
+import ERPBudget from '../models/ERPBudget.js';
+import ERPSyncLog from '../models/ERPSyncLog.js';
 
 // Import models
 import User from '../models/User.js';
@@ -29,7 +33,7 @@ const seedDatabase = async () => {
     console.log('📚 Database:', conn.connection.name);
 
     // Destroy existing data if flag is passed
-    if (shouldDestroy) {
+   if (shouldDestroy) {
       console.log('🗑️  Destroying existing data...');
       await User.deleteMany({});
       await Tender.deleteMany({});
@@ -37,8 +41,13 @@ const seedDatabase = async () => {
       await Bidder.deleteMany({});
       await Document.deleteMany({});
       await AuditLog.deleteMany({});
+      await MasterItem.deleteMany({});       // ⬅ MUST be here
+      await ERPItem.deleteMany({});
+      await ERPSupplier.deleteMany({});
+      await ERPBudget.deleteMany({});
+      await ERPSyncLog.deleteMany({});
       console.log('✅ All data destroyed');
-    }
+}
 
     // Check if data already exists
     const existingUsers = await User.countDocuments();
@@ -185,6 +194,155 @@ const seedDatabase = async () => {
 
     console.log('   ✅ Users created successfully!\n');
 
+
+    // ============================================
+// 2A. CREATE ERP MOCK DATA
+// ============================================
+console.log('🏭 Creating ERP mock data...');
+
+// ---------- ERP Items (Inventory) ----------
+const erpItems = await ERPItem.insertMany([
+  // PHARMACY — below reorder (eligible for tender)
+  { itemCode: 'ERP-PHA-001', itemName: 'Paracetamol 500mg Tablets', category: 'PHARMACEUTICAL', unit: 'Box',
+    currentStock: 120, reorderLevel: 200, maxLevel: 1000, minLevel: 100, warehouse: 'Main Store',
+    lastPurchasePrice: 0.05, averageCost: 0.05 },
+  { itemCode: 'ERP-PHA-002', itemName: 'Amoxicillin 250mg Capsules', category: 'PHARMACEUTICAL', unit: 'Box',
+    currentStock: 850, reorderLevel: 300, maxLevel: 1500, minLevel: 150, warehouse: 'Main Store',
+    lastPurchasePrice: 0.12, averageCost: 0.12 },
+  { itemCode: 'ERP-PHA-003', itemName: 'Insulin Glargine 100IU/ml', category: 'PHARMACEUTICAL', unit: 'Vial',
+    currentStock: 30, reorderLevel: 80, maxLevel: 500, minLevel: 50, warehouse: 'Cold Chain',
+    lastPurchasePrice: 12.50, averageCost: 12.50, batchNumber: 'BATCH-INS-2025-01', expiryDate: new Date('2026-08-01') },
+  { itemCode: 'ERP-PHA-004', itemName: 'Normal Saline 0.9% 500ml', category: 'PHARMACEUTICAL', unit: 'Bottle',
+    currentStock: 45, reorderLevel: 300, maxLevel: 2000, minLevel: 200, warehouse: 'Main Store',
+    lastPurchasePrice: 1.20, averageCost: 1.20 },
+  { itemCode: 'ERP-PHA-005', itemName: 'Morphine Sulfate 10mg/ml Injection', category: 'PHARMACEUTICAL', unit: 'Ampoule',
+    currentStock: 200, reorderLevel: 150, maxLevel: 800, minLevel: 100, warehouse: 'Narcotics Safe',
+    lastPurchasePrice: 3.50, averageCost: 3.50 },
+  { itemCode: 'ERP-PHA-006', itemName: 'Ceftriaxone 1g Injection', category: 'PHARMACEUTICAL', unit: 'Vial',
+    currentStock: 90, reorderLevel: 250, maxLevel: 1200, minLevel: 150, warehouse: 'Main Store',
+    lastPurchasePrice: 2.10, averageCost: 2.10 },
+
+  // LABORATORY
+  { itemCode: 'ERP-LAB-001', itemName: 'EDTA Vacutainer Tubes', category: 'CONSUMABLE', unit: 'Pack',
+    currentStock: 60, reorderLevel: 100, maxLevel: 500, warehouse: 'Lab Store',
+    lastPurchasePrice: 0.30, averageCost: 0.30 },
+  { itemCode: 'ERP-LAB-002', itemName: 'Serum Separator Tubes (SST)', category: 'CONSUMABLE', unit: 'Pack',
+    currentStock: 220, reorderLevel: 120, maxLevel: 600, warehouse: 'Lab Store',
+    lastPurchasePrice: 0.35, averageCost: 0.35 },
+  { itemCode: 'ERP-LAB-003', itemName: 'Microscope Slides', category: 'CONSUMABLE', unit: 'Pack',
+    currentStock: 45, reorderLevel: 80, maxLevel: 400, warehouse: 'Lab Store',
+    lastPurchasePrice: 0.08, averageCost: 0.08 },
+  { itemCode: 'ERP-LAB-004', itemName: 'Pipette Tips 200µl', category: 'CONSUMABLE', unit: 'Pack',
+    currentStock: 30, reorderLevel: 150, maxLevel: 800, warehouse: 'Lab Store',
+    lastPurchasePrice: 0.02, averageCost: 0.02 },
+  { itemCode: 'ERP-LAB-005', itemName: 'Glucose Test Strips', category: 'DIAGNOSTIC', unit: 'Pack',
+    currentStock: 75, reorderLevel: 200, maxLevel: 1000, warehouse: 'Lab Store',
+    lastPurchasePrice: 0.40, averageCost: 0.40 },
+
+  // ORTHOPEDICS
+  { itemCode: 'ERP-ORT-001', itemName: 'Titanium Bone Screw 3.5mm x 20mm', category: 'IMPLANT', unit: 'Piece',
+    currentStock: 15, reorderLevel: 50, maxLevel: 200, warehouse: 'OR Store',
+    lastPurchasePrice: 45.00, averageCost: 45.00 },
+  { itemCode: 'ERP-ORT-002', itemName: 'Titanium Bone Plate 6 Hole', category: 'IMPLANT', unit: 'Piece',
+    currentStock: 8, reorderLevel: 30, maxLevel: 150, warehouse: 'OR Store',
+    lastPurchasePrice: 120.00, averageCost: 120.00 },
+  { itemCode: 'ERP-ORT-003', itemName: 'Kirschner Wire 1.5mm x 150mm', category: 'IMPLANT', unit: 'Piece',
+    currentStock: 55, reorderLevel: 40, maxLevel: 200, warehouse: 'OR Store',
+    lastPurchasePrice: 18.00, averageCost: 18.00 },
+  { itemCode: 'ERP-ORT-004', itemName: 'Interlocking Nail Femur 10mm x 34cm', category: 'IMPLANT', unit: 'Piece',
+    currentStock: 3, reorderLevel: 15, maxLevel: 60, warehouse: 'OR Store',
+    lastPurchasePrice: 320.00, averageCost: 320.00 },
+
+  // RADIOLOGY
+  { itemCode: 'ERP-RAD-001', itemName: 'MRI Contrast Agent - Gadolinium-Based', category: 'PHARMACEUTICAL', unit: 'Vial',
+    currentStock: 40, reorderLevel: 150, maxLevel: 800, warehouse: 'Radiology Store',
+    lastPurchasePrice: 85.00, averageCost: 85.00 },
+  { itemCode: 'ERP-RAD-002', itemName: 'CT Contrast Agent - Iohexol 350mg/ml', category: 'PHARMACEUTICAL', unit: 'Bottle',
+    currentStock: 150, reorderLevel: 300, maxLevel: 1500, warehouse: 'Radiology Store',
+    lastPurchasePrice: 42.00, averageCost: 42.00 },
+  { itemCode: 'ERP-RAD-003', itemName: 'Ultrasound Gel 250ml', category: 'CONSUMABLE', unit: 'Bottle',
+    currentStock: 80, reorderLevel: 100, maxLevel: 500, warehouse: 'Radiology Store',
+    lastPurchasePrice: 3.50, averageCost: 3.50 },
+  { itemCode: 'ERP-RAD-004', itemName: 'X-Ray Film 14x17 inch', category: 'CONSUMABLE', unit: 'Sheet',
+    currentStock: 500, reorderLevel: 800, maxLevel: 3000, warehouse: 'Radiology Store',
+    lastPurchasePrice: 1.20, averageCost: 1.20 },
+  { itemCode: 'ERP-RAD-005', itemName: 'Biopsy Needle 18G x 20cm', category: 'MEDICAL_DEVICE', unit: 'Piece',
+    currentStock: 25, reorderLevel: 60, maxLevel: 250, warehouse: 'Radiology Store',
+    lastPurchasePrice: 55.00, averageCost: 55.00 },
+]);
+
+console.log(`   ✅ ERP Items: ${erpItems.length} (with stock levels and reorder levels)`);
+
+// ---------- ERP Suppliers ----------
+const erpSuppliers = await ERPSupplier.insertMany([
+  {
+    supplierCode: 'SUP-001', companyName: 'Medtronic Inc.',
+    email: 'bids@medtronic.com', status: 'APPROVED',
+    categories: ['MEDICAL_DEVICE', 'SURGICAL_SUPPLY', 'IMPLANT'],
+    paymentTerms: '60_DAYS', rating: 4.8, onTimeDeliveryRate: 96, qualityScore: 95,
+    address: { city: 'Minneapolis', state: 'MN', country: 'USA' },
+  },
+  {
+    supplierCode: 'SUP-002', companyName: 'Johnson & Johnson Medical Devices',
+    email: 'medical.bids@jnj.com', status: 'APPROVED',
+    categories: ['MEDICAL_DEVICE', 'SURGICAL_SUPPLY'],
+    paymentTerms: '60_DAYS', rating: 4.9, onTimeDeliveryRate: 97, qualityScore: 96,
+    address: { city: 'New Brunswick', state: 'NJ', country: 'USA' },
+  },
+  {
+    supplierCode: 'SUP-003', companyName: 'Stryker Corporation',
+    email: 'bids@stryker.com', status: 'APPROVED',
+    categories: ['MEDICAL_DEVICE', 'IMPLANT'],
+    paymentTerms: '45_DAYS', rating: 4.7, onTimeDeliveryRate: 94, qualityScore: 93,
+    address: { city: 'Kalamazoo', state: 'MI', country: 'USA' },
+  },
+  {
+    supplierCode: 'SUP-004', companyName: 'Boston Scientific Corporation',
+    email: 'bids@bostonscientific.com', status: 'APPROVED',
+    categories: ['MEDICAL_DEVICE', 'DIAGNOSTIC'],
+    paymentTerms: '60_DAYS', rating: 4.5, onTimeDeliveryRate: 92, qualityScore: 91,
+    address: { city: 'Marlborough', state: 'MA', country: 'USA' },
+  },
+  {
+    supplierCode: 'SUP-005', companyName: 'Cardinal Health',
+    email: 'bids@cardinalhealth.com', status: 'APPROVED',
+    categories: ['MEDICAL_DEVICE', 'PHARMACEUTICAL', 'CONSUMABLE'],
+    paymentTerms: '30_DAYS', rating: 4.6, onTimeDeliveryRate: 95, qualityScore: 94,
+    address: { city: 'Dublin', state: 'OH', country: 'USA' },
+  },
+  // ---- Blacklisted example ----
+  {
+    supplierCode: 'SUP-BLK-001', companyName: 'FraudMed Supplies Ltd.',
+    email: 'contact@fraudmed.example', status: 'BLACKLISTED',
+    categories: ['SURGICAL_SUPPLY'],
+    blacklistReason: 'Provided counterfeit certificates in 2024 tender',
+    blacklistedAt: new Date('2024-09-01'),
+  },
+  // ---- Suspended example ----
+  {
+    supplierCode: 'SUP-SUS-001', companyName: 'SlowShip Distribution',
+    email: 'sales@slowship.example', status: 'SUSPENDED',
+    categories: ['CONSUMABLE'],
+    blacklistReason: 'Repeated late deliveries — under review',
+  },
+]);
+
+console.log(`   ✅ ERP Suppliers: ${erpSuppliers.length} (${erpSuppliers.filter(s => s.status === 'APPROVED').length} approved)`);
+
+// ---------- ERP Budgets ----------
+const currentYear = new Date().getFullYear();
+const erpBudgets = await ERPBudget.insertMany([
+  { department: 'PHARMACY',      fiscalYear: currentYear, annualBudget: 500000, committed: 150000, spent: 100000 },
+  { department: 'LABORATORY',    fiscalYear: currentYear, annualBudget: 300000, committed: 90000,  spent: 60000  },
+  { department: 'ORTHOPEDICS',   fiscalYear: currentYear, annualBudget: 800000, committed: 300000, spent: 200000 },
+  { department: 'RADIOLOGY',     fiscalYear: currentYear, annualBudget: 400000, committed: 100000, spent: 80000  },
+  { department: 'SURGERY',       fiscalYear: currentYear, annualBudget: 600000, committed: 200000, spent: 150000 },
+  { department: 'EMERGENCY',     fiscalYear: currentYear, annualBudget: 250000, committed: 40000,  spent: 30000  },
+  { department: 'CARDIOLOGY',    fiscalYear: currentYear, annualBudget: 700000, committed: 250000, spent: 180000 },
+  { department: 'PEDIATRICS',    fiscalYear: currentYear, annualBudget: 200000, committed: 30000,  spent: 20000  },
+]);
+
+console.log(`   ✅ ERP Budgets: ${erpBudgets.length} departments\n`);
     // ============================================
     // 2. CREATE BIDDERS
     // ============================================
@@ -1450,7 +1608,9 @@ console.log(`   ✅ Created ${createdMasterItems.length} master items\n`);
     console.log('\n✅ Ready to start the server:');
     console.log('   cd server && npm run dev');
     console.log('='.repeat(60));
-
+    console.log(`   ERP Items:      ${await ERPItem.countDocuments()}`);
+    console.log(`   ERP Suppliers:  ${await ERPSupplier.countDocuments()}`);
+    console.log(`   ERP Budgets:    ${await ERPBudget.countDocuments()}`);
     // Close connection
     await mongoose.connection.close();
     console.log('\n📦 MongoDB connection closed');

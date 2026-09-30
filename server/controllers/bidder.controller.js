@@ -4,6 +4,7 @@ import { read } from "xlsx";
 import { readEnv } from "openai/core.mjs";
 import mongoose from "mongoose";
 import notificationService from "../services/notification.service.js";
+import erpService from '../services/erp.service.js';
 // import { id } from "date-fns/locale";
 
 export const registerBidder = async(req, res, next) =>{
@@ -95,6 +96,17 @@ export const registerBidder = async(req, res, next) =>{
             registeredBy: req.user._id,
             status:'PENDING_VERIFICATION'
         });
+
+
+
+            const erpCheck = await erpService.isSupplierApproved(primaryContact?.email);
+            if (erpCheck.approved === false && erpCheck.reason?.includes('blacklisted')) {
+            return res.status(400).json({
+                success: false,
+                message: `Supplier cannot be registered: ${erpCheck.reason}`,
+            });
+            }
+// You can also auto-verify: if ERP status is APPROVED, auto-approve bidder.
 
         res.status(201).json({
             success:true,
@@ -236,8 +248,14 @@ export const verifyBidder = async( req, res ) => {
 
         await bidder.save();
 
+          const erpCheck = await erpService.isSupplierApproved(primaryContact?.email);
+            if (erpCheck.approved === false && erpCheck.reason?.includes('blacklisted')) {
+            return res.status(400).json({
+                success: false,
+                message: `Supplier cannot be registered: ${erpCheck.reason}`,
+            });
+            }
         // SEND VERIFICATION NOTIFICATION
-
         try {
             await notificationService.notifyBidderVerified(req.params.id);
             console.log('Verification email sent')

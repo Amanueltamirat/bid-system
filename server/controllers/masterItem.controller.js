@@ -1,5 +1,7 @@
 import MasterItem from '../models/MasterItem.js';
 import mongoose from 'mongoose';
+import erpService from '../services/erp.service.js';
+import ERPItem from '../models/ERPItem.js'
 
 // @desc    Get all master items (with optional department filter)
 // @route   GET /api/master-items?department=Pharmacy
@@ -126,5 +128,59 @@ export const getDepartments = async (req, res) => {
     res.json({ success: true, data: departments.filter(Boolean) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+;
+
+// GET /api/master-items/with-stock?department=PHARMACY
+
+export const getMasterItemsWithStock = async (req, res) => {
+  try {
+    const { department, search } = req.query;
+    const filter = { isActive: true };
+    if (department) filter.departments = department;
+    if (search) filter.itemName = { $regex: search, $options: 'i' };
+
+    const masterItems = await MasterItem.find(filter).lean();
+
+    // ─── Fetch ALL ERP items (simple and reliable for mock) ───
+    const allERPItems = await ERPItem.find({}).lean();
+
+    // Build two maps for fast lookup
+    const byCode = {};
+    const byName = {};
+    allERPItems.forEach(e => {
+      if (e.itemCode) byCode[e.itemCode] = e;
+      if (e.itemName) byName[e.itemName.toLowerCase().trim()] = e;
+    });
+
+    // Enrich
+    const enriched = masterItems.map(item => {
+      // 1) try itemCode
+      let stock = item.itemCode ? byCode[item.itemCode] : null;
+
+      // 2) fallback by itemName (case-insensitive, trimmed)
+      if (!stock && item.itemName) {
+        stock = byName[item.itemName.toLowerCase().trim()];
+      }
+
+      return {
+        ...item,
+        stock: stock ? {
+          currentStock: stock.currentStock,
+          reorderLevel: stock.reorderLevel,
+          maxLevel: stock.maxLevel,
+          unit: stock.unit,
+          warehouse: stock.warehouse,
+          needsReorder: stock.currentStock <= stock.reorderLevel,
+        } : null,
+        eligibleForTender: stock ? stock.currentStock <= stock.reorderLevel : true,
+      };
+    });
+
+    res.json({ success: true, data: enriched });
+  } catch (err) {
+    console.error('getMasterItemsWithStock error:', err);
+    res.status(500).json({ success: false, message: err.message });
   }
 };

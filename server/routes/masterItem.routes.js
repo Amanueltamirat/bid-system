@@ -7,12 +7,14 @@ import {
   updateMasterItem,
   deleteMasterItem,
   getDepartments,
+  getMasterItemsWithStock,
 } from '../controllers/masterItem.controller.js';
 
 const router = express.Router();
 
 // All master item routes require ADMIN or PROCUREMENT_OFFICER for modifications
 router.get('/departments', protect, getDepartments);
+router.get('/with-stock', protect, getMasterItemsWithStock);
 router.get('/', protect, getMasterItems);
 router.get('/:id', protect, getMasterItem);
 

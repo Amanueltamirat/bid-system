@@ -18,6 +18,7 @@ import {
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { API_URL } from '../contexts/AuthContext';
+import ActionMenu from '../components/ActionMenu';
 
 const Bidders = () => {
   const navigate = useNavigate();
@@ -129,7 +130,7 @@ const Bidders = () => {
                 <p>{bidder.contactInfo?.phone}</p>
                 <p className="text-xs">{bidder.contactInfo?.address?.city}, {bidder.contactInfo?.address?.country}</p>
               </div>
-              <div className="flex items-center justify-between pt-3 border-t">
+              {/* <div className="flex items-center justify-between pt-3 border-t">
                 <button onClick={() => navigate(`/bidders/${bidder._id}`)} className="text-blue-600 hover:text-blue-700 text-sm flex items-center">
                   <EyeIcon className="h-4 w-4 mr-1" />View
                 </button>
@@ -148,6 +149,31 @@ const Bidders = () => {
                     </button>
                   )}
                 </div>
+              </div> */}
+              <div className="flex items-center justify-end">
+                <ActionMenu
+                  items={[
+                    { label: 'View Details',
+                      //  icon: EyeIcon, 
+                       onClick: () => navigate(`/bidders/${bidder._id}`) },
+                    bidder.status === 'PENDING_VERIFICATION' && {
+                      label: 'Verify & Activate',
+                      icon: ShieldCheckIcon,
+                      onClick: () => verifyMutation.mutate(bidder._id),
+                    },
+                    bidder.status !== 'BLACKLISTED' && {
+                      label: 'Blacklist Bidder',
+                      // icon: BanIcon,
+                      danger: true,
+                      onClick: () => {
+                        const reason = prompt('Reason for blacklisting:');
+                        if (reason) {
+                          blacklistMutation.mutate({ bidderId: bidder._id, reason });
+                        }
+                      },
+                    },
+                  ].filter(Boolean)}
+                />
               </div>
             </motion.div>
           ))}

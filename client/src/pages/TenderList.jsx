@@ -18,6 +18,7 @@ import { format } from 'date-fns';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import { API_URL, useAuth } from '../contexts/AuthContext';
+import ActionMenu from '../components/ActionMenu';
 
 const TenderList = () => {
   const navigate = useNavigate();
@@ -348,8 +349,7 @@ const tabs = isBidder ? bidderTabs : innerTabs;
                 {totalTenders} tender{totalTenders !== 1 ? 's' : ''} total
               </p>
             </div>
-            <div className="flex items-center space-x-3">
-              {/* ✅ NEW: Select items from master list */}
+            {/* <div className="flex items-center space-x-3">
               {(isDepartmentHead || isAdmin || isProcurementOfficer) && (
                 <button
                   onClick={() => navigate('/tenders/select-items')}
@@ -360,7 +360,7 @@ const tabs = isBidder ? bidderTabs : innerTabs;
                 </button>
               )}
 
-              {/* Manual create (existing button) */}
+              
               {canCreateTender && (
                 <Link
                   to="/tenders/create"
@@ -370,7 +370,34 @@ const tabs = isBidder ? bidderTabs : innerTabs;
                   Create Manually
                 </Link>
               )}
-            </div>
+            </div> */}
+            <div className="flex items-center space-x-3">
+                {canCreateTender && (
+                  <Link
+                    to="/tenders/create"
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center font-medium"
+                  >
+                    <PlusIcon className="h-5 w-5 mr-2" />
+                    Create Tender
+                  </Link>
+                )}
+
+                <ActionMenu
+                  items={[
+                    (isDepartmentHead || isAdmin || isProcurementOfficer) && {
+                      label: 'Select from Master List',
+                      icon: ClipboardDocumentListIcon,
+                      onClick: () => navigate('/tenders/select-items'),
+                    },
+                    { label: 'Refresh', icon: ArrowPathIcon, onClick: () => refetch() },
+                    { divider: true },
+                    { label: 'Export List', 
+                      // icon: DocumentArrowDownIcon, 
+                      // onClick: handleExport
+                     },
+                  ].filter(Boolean)}
+                />
+              </div>
           </div>
 
           {/* Tabs */}

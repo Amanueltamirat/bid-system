@@ -10,6 +10,8 @@ import {
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { API_URL, useAuth } from '../contexts/AuthContext';
+import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
+import ActionMenu from '../components/ActionMenu';
 
 
 const MasterItems = () => {
@@ -21,6 +23,7 @@ const MasterItems = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({
+    itemCode:'',
     itemName: '',
     description: '',
     category: 'GENERAL',
@@ -30,20 +33,33 @@ const MasterItems = () => {
   });
   const [deptInput, setDeptInput] = useState('');
 
-  const { data: items, isLoading } = useQuery(
-    ['master-items', { search, department: deptFilter }],
-    async () => {
-      const params = new URLSearchParams();
-      if (search) params.append('search', search);
-      if (deptFilter) params.append('department', deptFilter);
-      const res = await axios.get(`${API_URL}/api/master-items?${params}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
-      console.log(res.data)
-      return res.data.data || [];
-    }
-  );
+  const tableScrollRef = useHorizontalScroll();
 
+  // const { data: items, isLoading } = useQuery(
+  //   ['master-items', { search, department: deptFilter }],
+  //   async () => {
+  //     const params = new URLSearchParams();
+  //     if (search) params.append('search', search);
+  //     if (deptFilter) params.append('department', deptFilter);
+  //     const res = await axios.get(`${API_URL}/api/master-items?${params}`, {
+  //       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+  //     });
+  //     console.log(res.data)
+  //     return res.data.data || [];
+  //   }
+  // );
+const { data: items, isLoading } = useQuery(
+  ['master-items', { search, department: deptFilter }],
+  async () => {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (deptFilter) params.append('department', deptFilter);
+    const res = await axios.get(`${API_URL}/api/master-items/with-stock?${params}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    });
+    return res.data.data || [];
+  }
+);
   const { data: departments } = useQuery('departments', async () => {
     const res = await axios.get(`${API_URL}/api/master-items/departments`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
@@ -95,7 +111,14 @@ const MasterItems = () => {
   });
 
   const resetForm = () => {
-    setFormData({ itemName: '', description: '', category: 'GENERAL', unit: 'Piece', departments: [], isActive: true });
+    setFormData({ 
+       itemCode:'',
+       itemName: '',
+       description: '', 
+       category: 'GENERAL', 
+       unit: 'Piece', 
+       departments: [], 
+       isActive: true });
     setEditingItem(null);
     setShowForm(false);
     setDeptInput('');
@@ -104,6 +127,7 @@ const MasterItems = () => {
   const openEdit = (item) => {
     setEditingItem(item);
     setFormData({
+      itemCode:item.itemCode,
       itemName: item.itemName,
       description: item.description || '',
       category: item.category,
@@ -191,6 +215,18 @@ console.log(items)
           <h2 className="text-lg font-semibold mb-4">{editingItem ? 'Edit Item' : 'Create New Item'}</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">
+                  Item Code <span className="text-gray-400">(match ERP SKU)</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.itemCode}
+                  onChange={(e) => setFormData({ ...formData, itemCode: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg"
+                  placeholder="e.g., ERP-PHA-001"
+                />
+              </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Item Name *</label>
                 <input
@@ -285,7 +321,7 @@ console.log(items)
       )}
 
       {/* Items Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      {/* <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -334,6 +370,125 @@ console.log(items)
             ))}
           </tbody>
         </table>
+      </div> */}
+      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div 
+        ref={tableScrollRef}  
+           className="overflow-x-auto overflow-y-auto max-h-[70vh]" 
+           style={{ scrollBehavior: 'smooth' }}>
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Unit</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Departments</th>
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Current Stock</th>
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Reorder Level</th>
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Stock Status</th>
+                {/* <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th> */}
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item Code</th>
+                {canManage && (
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {items.map((item) => {
+                const stock = item.stock;
+                const needsReorder = stock?.needsReorder;
+
+                return (
+                  <tr key={item._id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3">
+                      <div className="font-medium">{item.itemName}</div>
+                      {item.description && (
+                        <div className="text-xs text-gray-500">{item.description}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-sm">{item.category?.replace(/_/g, ' ')}</td>
+                    <td className="px-4 py-3 text-sm">{item.unit}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {item.departments?.map((d) => (
+                          <span key={d} className="px-2 py-0.5 bg-gray-100 rounded-full text-xs">
+                            {d}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+
+                    {/* Stock */}
+                    <td className="px-4 py-3 text-center">
+                      {stock ? (
+                        <span className="font-semibold">{stock.currentStock}</span>
+                      ) : (
+                        <span className="text-gray-400 text-xs">N/A</span>
+                      )}
+                    </td>
+
+                    {/* Reorder Level */}
+                    <td className="px-4 py-3 text-center">
+                      {stock ? (
+                        <span className="font-medium">{stock.reorderLevel}</span>
+                      ) : (
+                        <span className="text-gray-400 text-xs">N/A</span>
+                      )}
+                    </td>
+
+                    {/* Stock Status */}
+                    <td className="px-4 py-3 text-center">
+                      {stock ? (
+                        needsReorder ? (
+                          <span className="inline-flex items-center px-4 py-2 rounded-full bg-green-100 text-green-800 text-xs font-medium">
+                             Below Reorder
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-4 py-2 rounded-full bg-red-100 text-red-800 text-xs font-medium">
+                             Above Reorder
+                          </span>
+                        )
+                      ) : (
+                        <span className="text-gray-400 text-xs">No ERP data</span>
+                      )}
+                    </td>
+
+                    {/* Active/Inactive */}
+                    {/* <td className="px-4 py-3">
+                      <span className={item.isActive ? 'text-green-600' : 'text-red-500'}>
+                        {item.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td> */}
+                    <td className="px-4 py-3 text-sm font-mono text-gray-600">
+                        {item.itemCode? itemCode : <span className="text-gray-300">—</span>}
+                      </td>
+
+                    {/* Actions */}
+                {canManage && (
+                  <td className="px-4 py-3">
+                    <ActionMenu
+                      items={[
+                        { label: 'Edit Item', icon: PencilIcon, onClick: () => openEdit(item) },
+                        {
+                          label: 'Delete Item',
+                          icon: TrashIcon,
+                          danger: true,
+                          onClick: () => {
+                            if (confirm(`Delete "${item.itemName}"?`)) {
+                              deleteMutation.mutate(item._id);
+                            }
+                          },
+                        },
+                      ]}
+                    />
+                  </td>
+                )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

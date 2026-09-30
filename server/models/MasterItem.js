@@ -43,6 +43,7 @@ const masterItemSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    itemCode: { type: String, trim: true, index: true },
   },
   { timestamps: true }
 );

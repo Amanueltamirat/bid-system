@@ -21,28 +21,40 @@ const SelectTenderItems = () => {
   const [selectedItems, setSelectedItems] = useState({}); // { itemId: { item, quantity, budget } }
   const [useAllItems, setUseAllItems] = useState(false);
   // Fetch master items filtered by department
- const { data: items, isLoading, isError } = useQuery(
-  ['master-items', { department, search, useAllItems }],
+//  const { data: items, isLoading, isError } = useQuery(
+//   ['master-items', { department, search, useAllItems }],
+//   async () => {
+//     const params = new URLSearchParams();
+//     if (!useAllItems && department) {
+//       params.append('department', department);
+//     }
+//     if (search) params.append('search', search);
+
+//     const res = await axios.get(`${API_URL}/api/master-items?${params}`, {
+//       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+//     });
+//     return res.data.data || [];
+//   },
+//   {
+//     enabled: !!department || useAllItems,
+//     onSuccess: (data) => {
+//       // If filtered by department returned zero, automatically switch to showing all
+//       if (data.length === 0 && department && !useAllItems) {
+//         setUseAllItems(true);
+//       }
+//     },
+//   }
+// );
+const { data: items, isLoading } = useQuery(
+  ['master-items-with-stock', { department, search }],
   async () => {
     const params = new URLSearchParams();
-    if (!useAllItems && department) {
-      params.append('department', department);
-    }
+    if (department) params.append('department', department);
     if (search) params.append('search', search);
-
-    const res = await axios.get(`${API_URL}/api/master-items?${params}`, {
+    const res = await axios.get(`${API_URL}/api/master-items/with-stock?${params}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
     });
     return res.data.data || [];
-  },
-  {
-    enabled: !!department || useAllItems,
-    onSuccess: (data) => {
-      // If filtered by department returned zero, automatically switch to showing all
-      if (data.length === 0 && department && !useAllItems) {
-        setUseAllItems(true);
-      }
-    },
   }
 );
 
@@ -134,7 +146,7 @@ const SelectTenderItems = () => {
 
       {/* Items Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        {items.map((item) => {
+        {/* {items.map((item) => {
           const isSelected = !!selectedItems[item._id];
           return (
             <div
@@ -154,7 +166,53 @@ const SelectTenderItems = () => {
               {item.description && <p className="text-sm text-gray-600 mt-2 line-clamp-2">{item.description}</p>}
             </div>
           );
-        })}
+        })} */}
+        {items.map(item => {
+  const disabled = item.eligibleForTender === false;
+  const stock = item.stock;
+
+  return (
+    <div
+      key={item._id}
+      onClick={() => !disabled && toggleItem(item)}
+      className={`p-4 rounded-xl border-2 transition-all ${
+        disabled
+          ? 'bg-gray-100 border-gray-200 opacity-60 cursor-not-allowed'
+          : selectedItems[item._id]
+          ? 'border-blue-500 bg-blue-50 shadow-md cursor-pointer'
+          : 'border-gray-200 bg-white hover:border-gray-400 cursor-pointer'
+      }`}
+    >
+      <div className="flex justify-between items-start">
+        <div className="flex-1">
+          <h3 className="font-semibold">{item.itemName}</h3>
+          <p className="text-xs text-gray-500 mt-1">
+            {item.category?.replace(/_/g, ' ')} • {item.unit}
+          </p>
+
+          {stock && (
+            <div className="mt-2 text-xs">
+              <span className={`px-2 py-0.5 rounded-full ${
+                stock.needsReorder ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+              }`}>
+                Stock: {stock.currentStock} / Reorder: {stock.reorderLevel}
+              </span>
+              {stock.needsReorder && (
+                <span className="ml-2 text-green-700 font-medium">✅ Eligible</span>
+              )}
+              {!stock.needsReorder && (
+                <span className="ml-2 text-red-700 font-medium">
+                  ⚠ Above reorder level — not eligible
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        {selectedItems[item._id] && <CheckCircleIcon className="h-5 w-5 text-blue-600" />}
+      </div>
+    </div>
+  );
+})}
       </div>
 
       {/* Selected Items Summary */}

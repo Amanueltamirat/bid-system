@@ -11,6 +11,7 @@ import {
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { API_URL } from '../contexts/AuthContext';
+import ActionMenu from '../components/ActionMenu';
 
 const UserManagement = () => {
   const queryClient = useQueryClient();
@@ -204,12 +205,35 @@ const UserManagement = () => {
                     {user.isActive ? 'Active' : 'Inactive'}
                   </button>
                 </td>
-                <td className="px-6 py-4">
+                {/* <td className="px-6 py-4">
                   <div className="flex items-center space-x-2">
                     <button onClick={() => openEditModal(user)} className="p-1.5 hover:bg-blue-50 rounded text-blue-600"><PencilIcon className="h-4 w-4" /></button>
                     <button onClick={() => { if (confirm('Delete this user?')) deleteMutation.mutate(user._id); }} className="p-1.5 hover:bg-red-50 rounded text-red-600"><TrashIcon className="h-4 w-4" /></button>
                   </div>
-                </td>
+                </td> */}
+                <td className="px-6 py-4">
+                <ActionMenu
+                  items={[
+                    { label: 'Edit User', icon: PencilIcon, onClick: () => openEditModal(user) },
+                    {
+                      label: user.isActive ? 'Deactivate' : 'Activate',
+                      icon: user.isActive ? XCircleIcon : CheckCircleIcon,
+                      onClick: () => toggleMutation.mutate(user._id),
+                    },
+                    { divider: true },
+                    {
+                      label: 'Delete User',
+                      icon: TrashIcon,
+                      danger: true,
+                      onClick: () => {
+                        if (confirm(`Delete user "${user.fullName}"?`)) {
+                          deleteMutation.mutate(user._id);
+                        }
+                      },
+                    },
+                  ]}
+                />
+              </td>
               </tr>
             ))}
           </tbody>
