@@ -1,7 +1,7 @@
 import express from 'express';
 import { protect } from '../middleware/auth.middleware.js';
 import { uploadBidDoc } from '../config/cloudinary.js';
-import { submitBid, submitBidWithDocuments } from '../controllers/bid.controller.js';
+import { getMyBid, getMyBids, submitBid, submitBidWithDocuments } from '../controllers/bid.controller.js';
 import Bid from '../models/Bid.js';
 import Tender from '../models/Tender.js';
 import Document from '../models/Document.js';
@@ -432,127 +432,10 @@ router.get('/:bidId', protect, async (req, res) => {
   }
 });
 // GET /api/bids/my-bid/:tenderId - Get current bidder's bid for a tender
-router.get('/my-bid/:tenderId', protect, async (req, res) => {
-
-  try {
-    const { tenderId } = req.params;
-    const userId = req.user._id;
-    const userEmail = req.user.email;
-
-    console.log('🔍 Getting my bid for tender:', tenderId);
-    console.log('👤 User:', { userId, userEmail, role: req.user.role });
-
-    // ============================================
-    // METHOD 1: Find bid by submittedBy (if user submitted it)
-    // ============================================
-    let bid = await Bid.findOne({
-      tender: tenderId,
-      submittedBy: userId
-    }).select('bidNumber totalBidValue status technicalScore financialScore deliveryScore complianceScore totalWeightedScore lineItems createdAt submittedAt')
-      .populate('tender', 'tenderNumber title');
-
-    if (bid) {
-      console.log('✅ Found bid by submittedBy');
-      return res.json({ success: true, data: bid });
-    }
-
-    // ============================================
-    // METHOD 2: Find bidder by user email
-    // ============================================
-    const bidder = await Bidder.findOne({
-      $or: [
-        { 'primaryContact.email': userEmail },
-        { 'contactInfo.email': userEmail },
-        { registeredBy: userId }
-      ]
-    });
-
-    if (bidder) {
-      console.log('📋 Found bidder:', bidder.companyName);
-      
-      bid = await Bid.findOne({
-        tender: tenderId,
-        bidder: bidder._id
-      }).select('bidNumber totalBidValue status technicalScore financialScore deliveryScore complianceScore totalWeightedScore lineItems createdAt submittedAt')
-        .populate('tender', 'tenderNumber title');
-
-      if (bid) {
-        console.log('✅ Found bid by bidder ID');
-        return res.json({ success: true, data: bid });
-      }
-    }
-
-    // ============================================
-    // METHOD 3: Find ALL bids for this tender and check line items
-    // ============================================
-    const allBids = await Bid.find({ tender: tenderId })
-      .select('bidNumber totalBidValue status technicalScore financialScore deliveryScore complianceScore totalWeightedScore lineItems createdAt submittedAt bidder submittedBy')
-      .populate('tender', 'tenderNumber title');
-
-    // Check if any bid has this user as submittedBy
-    for (const b of allBids) {
-      if (b.submittedBy?.toString() === userId.toString()) {
-        console.log('✅ Found bid in all bids by submittedBy');
-        return res.json({ success: true, data: b });
-      }
-    }
-
-    console.log('❌ No bid found for this user');
-    return res.json({ success: true, data: null });
-
-  } catch (error) {
-    console.error('Get my bid error:', error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
+router.get('/my-bid/:tenderId',protect, getMyBid);
 
 // GET /api/bids/my-bids - Get all bids by current bidder
-router.get('/my-bids', protect, async (req, res) => {
-   try {
-    const userId = req.user._id;
-    const userEmail = req.user.email;
-
-    console.log('🔍 Getting all my bids for user:', userEmail);
-
-    // Find by submittedBy first
-    let bids = await Bid.find({ submittedBy: userId })
-      .populate('tender', 'tenderNumber title department status timeline')
-      .sort({ createdAt: -1 });
-
-    if (bids.length > 0) {
-      console.log('✅ Found bids by submittedBy:', bids.length);
-      return res.json({ success: true, data: bids });
-    }
-
-    // Find by bidder email
-    const bidder = await Bidder.findOne({
-      $or: [
-        { 'primaryContact.email': userEmail },
-        { 'contactInfo.email': userEmail },
-        { registeredBy: userId }
-      ]
-    });
-
-    if (bidder) {
-      bids = await Bid.find({ bidder: bidder._id })
-        .populate('tender', 'tenderNumber title department status timeline')
-        .sort({ createdAt: -1 });
-      
-      console.log('✅ Found bids by bidder:', bids.length);
-
-      return res.json({ success: true, data: bids });
-
- }
-
-    console.log('❌ No bids found');
-    return res.json({ success: true, data: [] });
-
-  } catch (error) {
-    console.error('Get my bids error:', error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-
-    });
+router.get('/my-bids', protect, getMyBids);
 
 
 // GET /api/bids/my-won-bids - Get tenders won by current bidder

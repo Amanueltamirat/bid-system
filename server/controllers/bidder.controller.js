@@ -94,6 +94,7 @@ export const registerBidder = async(req, res, next) =>{
             categories: formattedCategories || [],
             registrationDate: new Date(),
             registeredBy: req.user._id,
+            user:req.user._id,
             status:'PENDING_VERIFICATION'
         });
 

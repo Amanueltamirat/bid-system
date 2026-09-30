@@ -37,6 +37,7 @@ const UserManagement = lazy(() => import('./pages/UserManagement'));
 const MasterItems = lazy(() => import('./pages/MasterItems'));
 const SelectTenderItems = lazy(() => import('./pages/SelectTenderItems'));
 const Winners = lazy(() => import('./pages/Winners'));
+const BidderEdit = lazy(() => import('./pages/BidderEdit'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -178,6 +179,18 @@ function App() {
                   </ProtectedRoute>
                 } />
               </Route>
+              <Route
+                path="/bidders/:id/edit"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+                    <Suspense fallback={<SuspenseFallback />}>
+                      <ErrorBoundary>
+                        <BidderEdit />
+                      </ErrorBoundary>
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
             </Route>
           </Routes>
         </Router>

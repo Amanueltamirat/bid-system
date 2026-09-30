@@ -194,6 +194,10 @@ const seedDatabase = async () => {
 
     console.log('   ✅ Users created successfully!\n');
 
+await Bidder.updateOne(
+  { companyName: 'Medtronic Inc.' },
+  { user: bidderUser._id, registeredBy: bidderUser._id }
+);
 
     // ============================================
 // 2A. CREATE ERP MOCK DATA

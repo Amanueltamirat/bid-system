@@ -6,6 +6,11 @@ const bidderSchema = new mongoose.Schema({
     required: [true, 'Company name is required'],
     trim: true
   },
+  user: {                       
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    index: true,
+  },
   registrationNumber: {
     type: String,
     required: [true, 'Registration number is required'],

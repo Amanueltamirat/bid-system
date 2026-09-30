@@ -22,7 +22,6 @@ import AuditTrail from '../components/AuditTrail';
 import AIAnalysisCard from '../components/AIAnalysisCard';
 import ConfirmDialog from '../components/ConfirmDialog';
 import SubmitBidModal from '../components/SubmitBidModal';
-import ActionMenu from '../components/ActionMenu';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -38,24 +37,48 @@ const TenderDetail = () => {
   const [awardedBidId, setAwardedBidId] = useState(null);
 
   const {
+    isBidder,
     canEditTender, canPublishTender, canSubmitBid,
     canStartEvaluation, canViewEvaluation, canAwardTender,
   } = useAuth();
 
-  const { data: tender, isLoading, refetch } = useQuery(['tender', id], async () => {
-    const res = await axios.get(`${API_URL}/api/tenders/${id}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-    });
-    return res.data.data;
-  }, { enabled: !!id });
+  /* ── Tender data ── */
+  const { data: tender, isLoading, refetch } = useQuery(
+    ['tender', id],
+    async () => {
+      const res = await axios.get(`${API_URL}/api/tenders/${id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      });
+      return res.data.data;
+    },
+    { enabled: !!id }
+  );
 
-  const { data: bids } = useQuery(['bids', id], async () => {
-    const res = await axios.get(`${API_URL}/api/bids/tender/${id}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-    });
-    return res.data.data;
-  }, { enabled: !!id && tender?.status !== 'DRAFT' });
+  /* ── Bids: only fetch for internal staff (bidders get their own) ── */
+  const { data: bids } = useQuery(
+    ['bids', id],
+    async () => {
+      const res = await axios.get(`${API_URL}/api/bids/tender/${id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      });
+      return res.data.data;
+    },
+    { enabled: !!id && !isBidder && tender?.status !== 'DRAFT' }
+  );
 
+  /* ── Bidder's own bid ── */
+  const { data: myBid } = useQuery(
+    ['my-bid', id],
+    async () => {
+      const res = await axios.get(`${API_URL}/api/bids/my-bid/${id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      });
+      return res.data.data;
+    },
+    { enabled: !!id && isBidder }
+  );
+
+  /* ── Mutations (only used by internal staff) ── */
   const startEvaluationMutation = useMutation(async () => {
     const res = await axios.post(`${API_URL}/api/tenders/${id}/start-evaluation`, {}, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
@@ -97,19 +120,6 @@ const TenderDetail = () => {
     onError: (err) => toast.error(err.response?.data?.message || 'Failed'),
   });
 
-  const getStatusBadge = (status) => {
-    const badges = {
-      DRAFT: { color: 'gray', icon: DocumentTextIcon, label: 'Draft' },
-      PUBLISHED: { color: 'blue', icon: PlayIcon, label: 'Published' },
-      CLOSED: { color: 'orange', icon: ClockIcon, label: 'Closed' },
-      UNDER_EVALUATION: { color: 'yellow', icon: ClockIcon, label: 'Under Evaluation' },
-      AWARDED: { color: 'green', icon: CheckCircleIcon, label: 'Awarded' },
-      COMPLETED: { color: 'purple', icon: CheckCircleIcon, label: 'Completed' },
-      CANCELLED: { color: 'red', icon: XCircleIcon, label: 'Cancelled' },
-    };
-    return badges[status] || badges.DRAFT;
-  };
-
   const handleExport = async () => {
     try {
       const res = await axios.get(`${API_URL}/api/tenders/${id}/export`, {
@@ -136,15 +146,211 @@ const TenderDetail = () => {
     } catch { toast.error('AI analysis failed'); }
   };
 
+  const getStatusBadge = (status) => {
+    const badges = {
+      DRAFT: { color: 'gray', icon: DocumentTextIcon, label: 'Draft' },
+      PUBLISHED: { color: 'blue', icon: PlayIcon, label: 'Published' },
+      CLOSED: { color: 'orange', icon: ClockIcon, label: 'Closed' },
+      UNDER_EVALUATION: { color: 'yellow', icon: ClockIcon, label: 'Under Evaluation' },
+      AWARDED: { color: 'green', icon: CheckCircleIcon, label: 'Awarded' },
+      COMPLETED: { color: 'purple', icon: CheckCircleIcon, label: 'Completed' },
+      CANCELLED: { color: 'red', icon: XCircleIcon, label: 'Cancelled' },
+    };
+    return badges[status] || badges.DRAFT;
+  };
+
   if (isLoading) return <LoadingSpinner />;
   if (!tender) return <div className="text-center py-12 text-gray-500">Tender not found</div>;
 
   const statusBadge = getStatusBadge(tender.status);
   const StatusIcon = statusBadge.icon;
 
+  /* ═══════════════════════════════════════════════════════════ */
+  /*           BIDDER VIEW — restricted, simplified             */
+  /* ═══════════════════════════════════════════════════════════ */
+  if (isBidder) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <div className="bg-white border-b sticky top-0 z-10">
+          <div className="max-w-4xl mx-auto px-4 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <button onClick={() => navigate('/tenders')} className="p-2 hover:bg-gray-100 rounded-lg">
+                  <ArrowLeftIcon className="h-5 w-5" />
+                </button>
+                <div>
+                  <div className="flex items-center space-x-3">
+                    <h1 className="text-2xl font-bold text-gray-900">{tender.title}</h1>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-${statusBadge.color}-100 text-${statusBadge.color}-800`}>
+                      <StatusIcon className="h-3 w-3 mr-1" />
+                      {statusBadge.label}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {tender.tenderNumber} · {tender.department}
+                  </p>
+                </div>
+              </div>
+
+              {/* Only Action: Submit Bid (if allowed) */}
+              {tender.status === 'PUBLISHED' && !myBid && (
+                <button
+                  onClick={() => setShowSubmitBid(true)}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center"
+                >
+                  <DocumentTextIcon className="h-4 w-4 mr-2" />
+                  Submit Bid
+                </button>
+              )}
+              {myBid && (
+                <div className="px-4 py-2 bg-blue-50 text-blue-800 rounded-lg text-sm font-medium">
+                  ✓ Bid Submitted — ${myBid.totalBidValue?.toLocaleString()}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+          {/* Deadline banner */}
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <CalendarIcon className="h-6 w-6 text-blue-600" />
+              <div>
+                <p className="text-sm text-gray-600">Submission Deadline</p>
+                <p className="font-semibold text-gray-900">
+                  {new Date(tender.timeline?.submissionDeadline).toLocaleDateString('en-US', {
+                    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+                  })}
+                </p>
+              </div>
+            </div>
+            {tender.timeline?.submissionDeadline && (
+              <div className="text-right">
+                <p className="text-sm text-gray-600">Days Left</p>
+                <p className={`text-2xl font-bold ${
+                  Math.max(0, Math.ceil((new Date(tender.timeline.submissionDeadline) - new Date()) / (1000 * 60 * 60 * 24))) <= 3
+                    ? 'text-red-600' : 'text-blue-600'
+                }`}>
+                  {Math.max(0, Math.ceil((new Date(tender.timeline.submissionDeadline) - new Date()) / (1000 * 60 * 60 * 24)))}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* My bid status */}
+          {myBid && (
+            <div className="bg-white rounded-xl shadow-sm p-6">
+              <h3 className="text-lg font-semibold mb-3">My Bid</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <p className="text-sm text-gray-500">Bid Number</p>
+                  <p className="font-medium">{myBid.bidNumber}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Total Value</p>
+                  <p className="font-semibold text-lg">${myBid.totalBidValue?.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Status</p>
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${
+                    myBid.status === 'AWARDED' ? 'bg-green-100 text-green-800' :
+                    myBid.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
+                    'bg-blue-100 text-blue-800'
+                  }`}>{myBid.status}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Description */}
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <h3 className="text-lg font-semibold mb-3">Description</h3>
+            <p className="text-gray-700 whitespace-pre-wrap">
+              {tender.description || 'No description provided.'}
+            </p>
+          </div>
+
+          {/* Items */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b">
+              <h3 className="text-lg font-semibold">Items Required ({tender.items?.length || 0})</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Quantity</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Unit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {tender.items?.map((item, i) => (
+                    <tr key={i} className="hover:bg-gray-50">
+                      <td className="px-6 py-3">
+                        <p className="font-medium text-sm">{item.itemName}</p>
+                        {item.specifications?.technical && (
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {item.specifications.technical}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-6 py-3 text-sm text-gray-500">
+                        {item.category?.replace(/_/g, ' ')}
+                      </td>
+                      <td className="px-6 py-3 text-sm">{item.quantity}</td>
+                      <td className="px-6 py-3 text-sm text-gray-500">{item.unit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Documents (only public tender docs) */}
+          {tender.documents?.length > 0 && (
+            <div className="bg-white rounded-xl shadow-sm p-6">
+              <h3 className="text-lg font-semibold mb-3">Tender Documents</h3>
+              <ul className="space-y-2">
+                {tender.documents
+                  .filter(d => d.type !== 'DRAFT') // exclude internal drafts
+                  .map((doc, i) => (
+                    <li key={i} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                      <span className="flex items-center text-sm">
+                        <DocumentTextIcon className="h-4 w-4 text-gray-400 mr-2" />
+                        {doc.name}
+                      </span>
+                      <a href={doc.url} target="_blank" rel="noopener noreferrer"
+                        className="text-xs text-blue-600 hover:underline">
+                        Download
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Submit Bid Modal */}
+        <SubmitBidModal
+          isOpen={showSubmitBid}
+          onClose={() => setShowSubmitBid(false)}
+          tender={tender}
+          onSuccess={() => refetch()}
+        />
+      </div>
+    );
+  }
+
+  /* ═══════════════════════════════════════════════════════════ */
+  /*           INTERNAL STAFF VIEW — full access                */
+  /* ═══════════════════════════════════════════════════════════ */
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* ─── HEADER ─── */}
+      {/* Header */}
       <div className="bg-white border-b sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
@@ -161,14 +367,13 @@ const TenderDetail = () => {
                   </span>
                 </div>
                 <p className="text-sm text-gray-500 mt-1">
-                  {tender.tenderNumber} • Created by {tender.createdBy?.fullName} on {format(new Date(tender.createdAt), 'MMM d, yyyy')}
+                  {tender.tenderNumber} · Created by {tender.createdBy?.fullName} on{' '}
+                  {format(new Date(tender.createdAt), 'MMM d, yyyy')}
                 </p>
               </div>
             </div>
 
-            {/* ─── CONSOLIDATED ACTION BUTTONS ─── */}
             <div className="flex items-center space-x-2">
-              {/* DRAFT */}
               {tender.status === 'DRAFT' && (
                 <>
                   {canPublishTender && (
@@ -176,97 +381,51 @@ const TenderDetail = () => {
                       <PlayIcon className="h-4 w-4 mr-2" />Publish
                     </button>
                   )}
-                  <ActionMenu items={[
-                    canEditTender && { label: 'Edit Tender', icon: PencilIcon, onClick: () => navigate(`/tenders/${id}/edit`) },
-                    { divider: true },
-                    { label: 'Export Tender', icon: DocumentArrowDownIcon, onClick: handleExport },
-                    { label: 'Generate AI Analysis', icon: SparklesIcon, onClick: generateAIAnalysis },
-                  ].filter(Boolean)} />
+                  {canEditTender && (
+                    <Link to={`/tenders/${id}/edit`} className="px-4 py-2 border rounded-lg hover:bg-gray-50 flex items-center">
+                      <PencilIcon className="h-4 w-4 mr-2" />Edit
+                    </Link>
+                  )}
                 </>
               )}
-
-              {/* PUBLISHED */}
-              {tender.status === 'PUBLISHED' && (
-                <>
-                  {canStartEvaluation ? (
-                    <button onClick={() => startEvaluationMutation.mutate()} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center">
-                      <CheckCircleIcon className="h-4 w-4 mr-2" />Start Evaluation
-                    </button>
-                  ) : canSubmitBid ? (
-                    <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center">
-                      <DocumentTextIcon className="h-4 w-4 mr-2" />Submit Bid
-                    </button>
-                  ) : null}
-                  <ActionMenu items={[
-                    canSubmitBid && canStartEvaluation && { label: 'Submit Bid', icon: DocumentTextIcon, onClick: () => setShowSubmitBid(true) },
-                    (canPublishTender || canEditTender) && { label: 'Cancel Tender', icon: StopIcon, danger: true, onClick: () => setShowCancelDialog(true) },
-                    { divider: true },
-                    { label: 'Export Tender', icon: DocumentArrowDownIcon, onClick: handleExport },
-                    { label: 'Generate AI Analysis', icon: SparklesIcon, onClick: generateAIAnalysis },
-                  ].filter(Boolean)} />
-                </>
+              {tender.status === 'PUBLISHED' && canStartEvaluation && (
+                <button onClick={() => startEvaluationMutation.mutate()} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center">
+                  <CheckCircleIcon className="h-4 w-4 mr-2" />Start Evaluation
+                </button>
               )}
-
-              {/* CLOSED */}
-              {tender.status === 'CLOSED' && (
-                <>
-                  <div className="px-4 py-2 bg-orange-100 text-orange-800 rounded-lg flex items-center">
-                    <ClockIcon className="h-4 w-4 mr-2" />Bidding Closed
-                  </div>
-                  <ActionMenu items={[
-                    canStartEvaluation && { label: 'Start Evaluation', icon: CheckCircleIcon, onClick: () => startEvaluationMutation.mutate() },
-                    { divider: true },
-                    { label: 'Export Tender', icon: DocumentArrowDownIcon, onClick: handleExport },
-                  ].filter(Boolean)} />
-                </>
+              {tender.status === 'PUBLISHED' && (canPublishTender || canEditTender) && (
+                <button onClick={() => setShowCancelDialog(true)} className="px-4 py-2 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 flex items-center">
+                  <StopIcon className="h-4 w-4 mr-2" />Cancel
+                </button>
               )}
-
-              {/* UNDER EVALUATION */}
-              {tender.status === 'UNDER_EVALUATION' && (
-                <>
-                  {canAwardTender ? (
-                    <button onClick={() => setShowAwardDialog(true)} className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 flex items-center">
-                      <TrophyIcon className="h-4 w-4 mr-2" />Award Tender
-                    </button>
-                  ) : canViewEvaluation ? (
-                    <button onClick={() => navigate(`/tenders/${id}/comparison`)} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center">
-                      <ChartBarIcon className="h-4 w-4 mr-2" />Compare Bids
-                    </button>
-                  ) : null}
-                  <ActionMenu items={[
-                    canAwardTender && canViewEvaluation && { label: 'Compare Bids', icon: ChartBarIcon, onClick: () => navigate(`/tenders/${id}/comparison`) },
-                    { divider: true },
-                    { label: 'Export Tender', icon: DocumentArrowDownIcon, onClick: handleExport },
-                    { label: 'Generate AI Analysis', icon: SparklesIcon, onClick: generateAIAnalysis },
-                  ].filter(Boolean)} />
-                </>
+              {tender.status === 'UNDER_EVALUATION' && canViewEvaluation && (
+                <button onClick={() => navigate(`/tenders/${id}/comparison`)} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center">
+                  <ChartBarIcon className="h-4 w-4 mr-2" />Compare Bids
+                </button>
               )}
-
-              {/* AWARDED / COMPLETED */}
+              {tender.status === 'UNDER_EVALUATION' && canAwardTender && (
+                <button onClick={() => setShowAwardDialog(true)} className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 flex items-center">
+                  <TrophyIcon className="h-4 w-4 mr-2" />Award
+                </button>
+              )}
               {(tender.status === 'AWARDED' || tender.status === 'COMPLETED') && (
-                <>
-                  <button onClick={() => navigate(`/tenders/${id}/winners`)} className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 flex items-center">
-                    <TrophyIcon className="h-4 w-4 mr-2" />View Winners
-                  </button>
-                  <ActionMenu items={[
-                    { label: 'Export Tender', icon: DocumentArrowDownIcon, onClick: handleExport },
-                  ]} />
-                </>
+                <button onClick={() => navigate(`/tenders/${id}/winners`)} className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 flex items-center">
+                  <TrophyIcon className="h-4 w-4 mr-2" />View Winners
+                </button>
               )}
-
-              {/* CANCELLED */}
-              {tender.status === 'CANCELLED' && (
-                <ActionMenu items={[
-                  { label: 'Export Tender', icon: DocumentArrowDownIcon, onClick: handleExport },
-                ]} />
-              )}
+              <button onClick={handleExport} className="p-2 border rounded-lg hover:bg-gray-50" title="Export">
+                <DocumentArrowDownIcon className="h-5 w-5 text-gray-600" />
+              </button>
+              <button onClick={generateAIAnalysis} className="p-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg" title="AI Analysis">
+                <SparklesIcon className="h-5 w-5" />
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ─── QUICK STATS ─── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Quick Stats (internal only) */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           {[
             { label: 'Total Items', value: tender.items?.length || 0, icon: DocumentTextIcon, color: 'text-blue-500' },
@@ -281,7 +440,7 @@ const TenderDetail = () => {
           ))}
         </div>
 
-        {/* ─── TABS ─── */}
+        {/* Tabs (internal only) */}
         <Tab.Group selectedIndex={selectedTab} onChange={setSelectedTab}>
           <Tab.List className="flex space-x-1 rounded-xl bg-white p-1 shadow-sm mb-6">
             {['Overview', 'Items', 'Bids', 'Documents', 'Committee', 'Audit Trail'].map(tab => (
@@ -292,7 +451,7 @@ const TenderDetail = () => {
           </Tab.List>
 
           <Tab.Panels>
-            {/* OVERVIEW */}
+            {/* ── OVERVIEW ── */}
             <Tab.Panel>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
@@ -369,7 +528,7 @@ const TenderDetail = () => {
               </div>
             </Tab.Panel>
 
-            {/* ITEMS */}
+            {/* ── ITEMS ── */}
             <Tab.Panel>
               <div className="bg-white rounded-xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
@@ -383,11 +542,11 @@ const TenderDetail = () => {
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                       {tender.items?.map((item, i) => (
-                        <motion.tr key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.05 }} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 text-sm font-medium text-gray-900">{item.itemCode}</td>
+                        <motion.tr key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 text-sm font-medium">{item.itemCode}</td>
                           <td className="px-6 py-4">
                             <p className="font-medium text-sm">{item.itemName}</p>
-                            <p className="text-xs text-gray-500">{item.specifications?.technical?.substring(0, 80)}...</p>
+                            <p className="text-xs text-gray-500">{item.specifications?.technical?.substring(0, 80)}</p>
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-500">{item.category?.replace(/_/g, ' ')}</td>
                           <td className="px-6 py-4 text-sm">{item.quantity}</td>
@@ -402,30 +561,20 @@ const TenderDetail = () => {
               </div>
             </Tab.Panel>
 
-            {/* BIDS */}
+            {/* ── BIDS ── */}
             <Tab.Panel>
               {bids && bids.length > 0 ? (
                 <div className="space-y-3">
                   {bids.map(bid => (
-                    <div key={bid._id} className="bg-white border rounded-lg p-5 hover:shadow-sm">
+                    <div key={bid._id} className="bg-white border rounded-lg p-5">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-semibold text-lg">{bid.bidder?.companyName || 'Unknown'}</h4>
+                          <h4 className="font-semibold text-lg">{bid.bidder?.companyName}</h4>
                           <p className="text-sm text-gray-500">Bid #{bid.bidNumber}</p>
-                          <div className="flex items-center space-x-4 mt-2">
-                            <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded">T:{bid.technicalScore?.toFixed(0)||0}</span>
-                            <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded">F:{bid.financialScore?.toFixed(0)||0}</span>
-                            <span className="text-xs px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded">D:{bid.deliveryScore?.toFixed(0)||0}</span>
-                            <span className="text-xs px-2 py-0.5 bg-purple-100 text-purple-700 rounded">C:{bid.complianceScore?.toFixed(0)||0}</span>
-                          </div>
                         </div>
                         <div className="text-right">
                           <p className="text-2xl font-bold">${bid.totalBidValue?.toLocaleString()}</p>
                           <p className="text-sm font-semibold text-blue-600">{bid.totalWeightedScore?.toFixed(1)}%</p>
-                          <span className={`px-2 py-1 rounded-full text-xs ${
-                            bid.status === 'SUBMITTED' ? 'bg-blue-100 text-blue-800' :
-                            bid.status === 'AWARDED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                          }`}>{bid.status}</span>
                         </div>
                       </div>
                     </div>
@@ -434,21 +583,18 @@ const TenderDetail = () => {
               ) : (
                 <div className="bg-white rounded-xl shadow-sm p-12 text-center">
                   <DocumentTextIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No Bids Yet</h3>
-                  <p className="text-gray-500 mb-4">No bids have been submitted for this tender.</p>
-                  {tender?.status === 'PUBLISHED' && canSubmitBid && (
-                    <button onClick={() => setShowSubmitBid(true)} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Submit a Bid</button>
-                  )}
+                  <h3 className="text-lg font-medium mb-2">No Bids Yet</h3>
+                  <p className="text-gray-500">No bids have been submitted.</p>
                 </div>
               )}
             </Tab.Panel>
 
-            {/* DOCUMENTS */}
+            {/* ── DOCUMENTS ── */}
             <Tab.Panel>
               <DocumentViewer documents={tender.documents} tenderId={id} onUpload={refetch} />
             </Tab.Panel>
 
-            {/* COMMITTEE */}
+            {/* ── COMMITTEE ── */}
             <Tab.Panel>
               <CommitteeManager tenderId={id} tenderStatus={tender?.status} />
               {(tender?.status === 'UNDER_EVALUATION' || tender?.status === 'AWARDED') && (
@@ -458,7 +604,7 @@ const TenderDetail = () => {
               )}
             </Tab.Panel>
 
-            {/* AUDIT TRAIL */}
+            {/* ── AUDIT TRAIL ── */}
             <Tab.Panel>
               <AuditTrail auditLog={tender.auditTrail} />
             </Tab.Panel>
@@ -466,10 +612,9 @@ const TenderDetail = () => {
         </Tab.Group>
       </div>
 
-      {/* MODALS */}
-      <SubmitBidModal isOpen={showSubmitBid} onClose={() => setShowSubmitBid(false)} tender={tender} onSuccess={() => refetch()} />
-      <ConfirmDialog isOpen={showPublishDialog} onClose={() => setShowPublishDialog(false)} onConfirm={() => publishMutation.mutate()} title="Publish Tender" message="Are you sure?" confirmText="Publish" confirmColor="blue" isLoading={publishMutation.isLoading} />
-      <ConfirmDialog isOpen={showCancelDialog} onClose={() => setShowCancelDialog(false)} onConfirm={(reason) => cancelMutation.mutate(reason)} title="Cancel Tender" message="Please provide a reason:" confirmText="Cancel Tender" confirmColor="red" isLoading={cancelMutation.isLoading} showReasonInput />
+      {/* Modals (internal only) */}
+      <ConfirmDialog isOpen={showPublishDialog} onClose={() => setShowPublishDialog(false)} onConfirm={() => publishMutation.mutate()} title="Publish Tender" message="Are you sure?" confirmText="Publish" confirmColor="blue" />
+      <ConfirmDialog isOpen={showCancelDialog} onClose={() => setShowCancelDialog(false)} onConfirm={(reason) => cancelMutation.mutate(reason)} title="Cancel Tender" message="Reason:" confirmText="Cancel Tender" confirmColor="red" showReasonInput />
 
       {showAwardDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowAwardDialog(false)}>
@@ -481,7 +626,7 @@ const TenderDetail = () => {
                   <input type="radio" name="award" value={bid._id} checked={awardedBidId === bid._id} onChange={e => setAwardedBidId(e.target.value)} className="mr-3" />
                   <div>
                     <p className="font-medium">{bid.bidder?.companyName}</p>
-                    <p className="text-sm text-gray-500">Score: {bid.totalWeightedScore?.toFixed(1)}% • ${bid.totalBidValue?.toLocaleString()}</p>
+                    <p className="text-sm text-gray-500">Score: {bid.totalWeightedScore?.toFixed(1)}% · ${bid.totalBidValue?.toLocaleString()}</p>
                   </div>
                 </label>
               ))}

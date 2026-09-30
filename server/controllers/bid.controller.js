@@ -6,12 +6,20 @@ import { validationResult } from 'express-validator';
 import Document from '../models/Document.js';
 import mongoose from 'mongoose';
 import EvaluationService from '../services/evaluation.service.js';
+import { blockBidders, isBidder, getLinkedBidder } from '../middleware/role.middleware.js'; 
 // Get comparison matrix for all bid in a tender
 
 export const getComparisionMatrix = async(req, res, next) =>{
 
     try {
         
+       if (isBidder(req)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Bidders cannot view the comparison matrix.',
+      });
+    }
+
         const {tenderId} = req.params;
 
         const tender = await Tender.findById(tenderId).populate('item');
@@ -149,6 +157,14 @@ async function generateOverallRecommendation( matrix, tender) {
 export const verifyDocuments = async(req, res, next) =>{
 
     try {
+
+       if (isBidder(req)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied.',
+      });
+    }
+
         const {bidId} = req.params;
         const bid = await Bid.findById(bidId);
 
@@ -203,6 +219,14 @@ export const verifyDocuments = async(req, res, next) =>{
 export const awardTender = async(req, res, next)=>{
     try {
         
+       
+         if (isBidder(req)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied.',
+      });
+    }
+
         const {tenderId} = req.params;
         const {awardedBids, commmitteeDecision} = req.body;
 
@@ -444,6 +468,7 @@ export const submitBid = async (req, res, next) => {
 
     // Check if this bidder is linked to the current user
     const isOwner = 
+      bidder.user?.toString() === req.user._id.toString() || 
       bidder.registeredBy?.toString() === req.user._id.toString() ||
       bidder.primaryContact?.email === req.user.email ||
       bidder.contactInfo?.email === req.user.email;
@@ -655,24 +680,42 @@ const simplifiedLineItems = lineItems.map(item => {
     
     res.status(500).json({ success: false, message: error.message || 'Failed to submit bid' });
   }
-};;
+};
+
+export const getMyBid = async (req, res, next) => {
+  try {
+    const { tenderId } = req.params;
+    const bidder = await getLinkedBidder(req);
+
+    if (!bidder) {
+      return res.json({ success: true, data: null });
+    }
+
+    const bid = await Bid.findOne({ tender: tenderId, bidder: bidder._id })
+      .select('bidNumber totalBidValue status technicalScore financialScore deliveryScore complianceScore totalWeightedScore lineItems createdAt submittedAt')
+      .populate('tender', 'tenderNumber title');
+
+    res.json({ success: true, data: bid });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Get my bids
 // @route   GET /api/bids/my-bids
 export const getMyBids = async (req, res, next) => {
   try {
-    // This assumes the user is associated with a bidder
-    // In production, you'd look up the bidder by user
-    const bids = await Bid.find({ submittedBy: req.user.id })
+    const bidder = await getLinkedBidder(req);
+    if (!bidder) {
+      return res.json({ success: true, data: [], count: 0 });
+    }
+
+    const bids = await Bid.find({ bidder: bidder._id })
       .populate('tender', 'tenderNumber title department status timeline')
       .populate('bidder', 'companyName registrationNumber')
       .sort('-createdAt');
 
-    res.json({
-      success: true,
-      data: bids,
-      count: bids.length
-    });
+    res.json({ success: true, data: bids, count: bids.length });
   } catch (error) {
     next(error);
   }
@@ -733,6 +776,15 @@ export const updateBid = async (req, res, next) => {
 // @route   GET /api/bids/comparison/:tenderId
 export const getBidComparison = async (req, res, next) => {
   try {
+     
+      if (isBidder(req)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Bidders cannot view the comparison matrix.',
+      });
+    }
+
+
     const { tenderId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(tenderId)) {

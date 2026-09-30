@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import axios from 'axios';
-import { motion } from 'framer-motion';
 import {
   ArrowLeftIcon,
   TrophyIcon,
-  CheckCircleIcon,
   UserGroupIcon,
   ChartBarIcon,
 } from '@heroicons/react/24/outline';
@@ -14,6 +12,103 @@ import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { API_URL } from '../contexts/AuthContext';
 
+/* ────────────────────────────────────────────────────────── */
+/*  Memoized Row Component                                    */
+/*  - Only re-renders when its own props change               */
+/*  - Handles 300+ items without lag                          */
+/* ────────────────────────────────────────────────────────── */
+const ComparisonRow = React.memo(function ComparisonRow({
+  item,
+  bidders,
+  selectedBidderId,
+  bestPrice,
+  onSelect,
+  index,
+}) {
+  return (
+    <tr
+      className={`group hover:bg-blue-100 transition-colors duration-75 ${
+        index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+      }`}
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 44px' }}
+    >
+      {/* ─── Sticky Item Column ─── */}
+      <td
+        className={`sticky left-0 z-10 border-r-2 border-b border-gray-300 px-3 py-2 ${
+          index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+        } group-hover:bg-blue-100`}
+        style={{ minWidth: 260, maxWidth: 260 }}
+      >
+        <div
+          className="font-semibold text-gray-900 text-xs leading-tight truncate"
+          title={item.itemName}
+        >
+          {item.itemName}
+        </div>
+        <div className="text-[10px] text-gray-500 mt-0.5">
+          Qty: {item.quantity} {item.unit}
+          {item.estimatedBudget ? ` · Budget: $${item.estimatedBudget.toLocaleString()}` : ''}
+        </div>
+      </td>
+
+      {/* ─── Bidder Columns ─── */}
+      {bidders.map((bidder) => {
+        const bid = item.bids.find((b) => b.bidderId === bidder.id);
+
+        if (!bid || bid.unitPrice === null || bid.unitPrice === undefined) {
+          return (
+            <td
+              key={bidder.id}
+              className="border-r border-b border-gray-200 px-1 py-2 text-center
+               group-hover:bg-blue-50"
+              style={{ minWidth: 120 }}
+            >
+              <span className="text-gray-300 text-xs">—</span>
+            </td>
+          );
+        }
+
+        const price = parseFloat(bid.unitPrice) || 0;
+        const isBest = price === bestPrice && price > 0;
+        const isSelected = selectedBidderId === bidder.id;
+
+        return (
+          <td
+            key={bidder.id}
+            className="border-r border-b border-gray-200 p-0 text-center group-hover:bg-blue-50"
+            style={{ minWidth: 120 }}
+          >
+            <button
+              onClick={() => onSelect(item.itemId, bidder.id, item.itemName, bidder.name)}
+              title={`${bid.manufacturer || 'N/A'} · ${bid.deliveryDays || 0} days${
+                isBest ? ' · 🏆 Best Price' : ''
+              }`}
+              className={`w-full h-full px-1 py-2 transition-all text-xs ${
+                isSelected
+                  ? 'bg-blue-400 text-white font-bold'
+                  : isBest
+                  ? 'bg-green-100 text-green-900 hover:bg-green-200 font-semibold'
+                  : 'text-gray-800 hover:bg-blue-200'
+              }`}
+            >
+              <div className="font-mono font-bold leading-none">${price.toFixed(2)}</div>
+              {isBest && !isSelected && (
+                <div className="text-[9px] text-green-800 font-bold mt-0.5">🏆 BEST</div>
+              )}
+              {isSelected && (
+                <div className="text-[9px] mt-0.5 opacity-90">✓ PICKED</div>
+              )}
+            </button>
+          </td>
+        );
+      })}
+    </tr>
+  );
+});
+
+/* ────────────────────────────────────────────────────────── */
+/*  Main Page                                                 */
+/* ────────────────────────────────────────────────────────── */
 const BidComparison = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -21,10 +116,12 @@ const BidComparison = () => {
 
   const [selectedBids, setSelectedBids] = useState({});
   const [showConfirm, setShowConfirm] = useState(false);
-  // Compact mode is always on by default (can be toggled if needed)
-  const [compactMode] = useState(true);
 
-  // ============ FETCH COMPARISON DATA ============
+  /* refs for dual scrollbar sync */
+  const topScrollRef = useRef(null);
+  const bottomScrollRef = useRef(null);
+
+  /* ── Fetch Comparison Data ── */
   const { data, isLoading } = useQuery(
     ['comparison', id],
     async () => {
@@ -36,7 +133,7 @@ const BidComparison = () => {
     { enabled: !!id }
   );
 
-  // ============ FETCH VOTING STATUS ============
+  /* ── Fetch Voting Status ── */
   const { data: votingStatus } = useQuery(
     ['voting', id],
     async () => {
@@ -48,7 +145,7 @@ const BidComparison = () => {
     { enabled: !!id }
   );
 
-  // ============ AUTO-SELECT BEST PRICE ============
+  /* ── Auto-select best price per item ── */
   useEffect(() => {
     if (data?.itemComparison && Object.keys(selectedBids).length === 0) {
       const autoSelect = {};
@@ -67,7 +164,7 @@ const BidComparison = () => {
     }
   }, [data]);
 
-  // ============ AWARD MUTATION ============
+  /* ── Award Mutation ── */
   const awardMutation = useMutation({
     mutationFn: async () => {
       const uniqueBidderIds = [...new Set(Object.values(selectedBids))];
@@ -88,46 +185,96 @@ const BidComparison = () => {
     onSuccess: () => {
       toast.success('🏆 Tender awarded successfully!');
       queryClient.invalidateQueries(['tender', id]);
-      setTimeout(() => navigate(`/tenders/${id}/winners`), 1500);
+      setTimeout(() => navigate(`/tenders/${id}/winners`), 1200);
     },
     onError: (err) => {
       toast.error(err.response?.data?.message || 'Failed to award');
     },
   });
 
-  // ============ COMPUTED ============
-  const totalItems = data?.itemComparison?.length || 0;
+  /* ── Computed ── */
+  const bidders = data?.bidders || [];
+  const items = data?.itemComparison || [];
+  const totalItems = items.length;
   const selectedCount = Object.keys(selectedBids).length;
   const allSelected = totalItems > 0 && selectedCount >= totalItems;
   const quorumReached = votingStatus?.quorumReached;
+  const canAward = allSelected && quorumReached && votingStatus?.majorityDecision === 'APPROVE';
 
-  const getSelectionSummary = () => {
+  /* ── Compute table width for top scrollbar ── */
+  const tableWidth = useMemo(() => 260 + bidders.length * 120, [bidders.length]);
+
+  /* ── Sync top ↔ bottom scrollbars ── */
+  useEffect(() => {
+    const top = topScrollRef.current;
+    const bottom = bottomScrollRef.current;
+    if (!top || !bottom) return;
+
+    const syncTopToBottom = () => {
+      bottom.scrollLeft = top.scrollLeft;
+    };
+    const syncBottomToTop = () => {
+      top.scrollLeft = bottom.scrollLeft;
+    };
+
+    top.addEventListener('scroll', syncTopToBottom);
+    bottom.addEventListener('scroll', syncBottomToTop);
+    return () => {
+      top.removeEventListener('scroll', syncTopToBottom);
+      bottom.removeEventListener('scroll', syncBottomToTop);
+    };
+  }, [items.length, bidders.length]);
+
+  /* ── Selection handler (memoized) ── */
+  const handleSelect = useCallback((itemId, bidderId, itemName, bidderName) => {
+    setSelectedBids((prev) => ({ ...prev, [itemId]: bidderId }));
+    toast.success(`✓ ${bidderName?.slice(0, 22)} → ${itemName?.slice(0, 30)}`, {
+      duration: 1200,
+    });
+  }, []);
+
+  /* ── Precompute best price per item (avoids recalculating per render) ── */
+  const bestPriceMap = useMemo(() => {
+    const map = {};
+    items.forEach((item) => {
+      const valid = item.bids.filter(
+        (b) => b.unitPrice !== null && b.unitPrice !== undefined
+      );
+      if (valid.length > 0) {
+        map[item.itemId] = Math.min(
+          ...valid.map((b) => parseFloat(b.unitPrice) || 0)
+        );
+      }
+    });
+    return map;
+  }, [items]);
+
+  /* ── Selection Summary ── */
+  const selectionSummary = useMemo(() => {
     const summary = {};
     Object.entries(selectedBids).forEach(([itemId, bidderId]) => {
       if (!summary[bidderId]) summary[bidderId] = { count: 0, items: [], totalValue: 0 };
       summary[bidderId].count++;
-      const item = data?.itemComparison?.find((i) => i.itemId === itemId);
-      const bid = item?.bids?.find((b) => b.bidderId === bidderId);
+      const item = items.find((i) => i.itemId === itemId);
+      const bid = item?.bids.find((b) => b.bidderId === bidderId);
       if (bid && item) {
         summary[bidderId].items.push(item.itemName);
         summary[bidderId].totalValue +=
-          parseFloat(bid.totalPrice) || parseFloat(bid.unitPrice) * item.quantity || 0;
+          parseFloat(bid.totalPrice) ||
+          parseFloat(bid.unitPrice) * item.quantity ||
+          0;
       }
     });
     return summary;
-  };
+  }, [selectedBids, items]);
 
   if (isLoading) return <LoadingSpinner />;
   if (!data) return <div className="text-center py-12">No comparison data</div>;
 
-  const bidders = data.bidders || [];
-  const items = data.itemComparison || [];
-  const getBid = (item, bidderId) => item.bids.find((b) => b.bidderId === bidderId);
-
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-10">
+      {/* ─── HEADER ─── */}
+      <div className="bg-white border-b sticky top-0 z-30">
         <div className="max-w-full mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -138,9 +285,11 @@ const BidComparison = () => {
                 <ArrowLeftIcon className="h-5 w-5" />
               </button>
               <div>
-                <h1 className="text-xl font-bold text-gray-900">Bid Comparison Matrix</h1>
+                <h1 className="text-xl font-bold text-gray-900">
+                  Bid Comparison Matrix
+                </h1>
                 <p className="text-xs text-gray-500">
-                  {data.tenderInfo?.number} - {data.tenderInfo?.title}
+                  {data.tenderInfo?.number} — {data.tenderInfo?.title}
                 </p>
               </div>
             </div>
@@ -155,193 +304,217 @@ const BidComparison = () => {
       </div>
 
       <div className="max-w-full mx-auto px-4 py-4">
-        {/* Voting status (compact) */}
+        {/* ─── Voting status banner ─── */}
         {votingStatus && (
-          <div className={`p-3 rounded-lg mb-4 text-xs ${quorumReached ? 'bg-green-50 border border-green-200' : 'bg-yellow-50 border border-yellow-200'}`}>
+          <div
+            className={`p-3 rounded-lg mb-4 text-xs border ${
+              quorumReached
+                ? 'bg-green-50 border-green-200'
+                : 'bg-yellow-50 border-yellow-200'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <span>
                 <UserGroupIcon className="h-4 w-4 inline mr-1" />
-                Votes: {votingStatus.votedMembers}/{votingStatus.totalMembers} • ✅{votingStatus.approveVotes} ❌{votingStatus.rejectVotes} ⏸️{votingStatus.abstainVotes}
+                Committee Votes: {votingStatus.votedMembers}/
+                {votingStatus.totalMembers} · ✅ {votingStatus.approveVotes || 0} · ❌{' '}
+                {votingStatus.rejectVotes || 0} · ⏸️ {votingStatus.abstainVotes || 0}
               </span>
-              <span className={`font-medium ${quorumReached ? 'text-green-700' : 'text-yellow-700'}`}>
-                {quorumReached ? '✅ Quorum' : '⏳ Awaiting'}
+              <span
+                className={`font-medium ${
+                  quorumReached ? 'text-green-700' : 'text-yellow-700'
+                }`}
+              >
+                {quorumReached ? '✅ Quorum Reached' : '⏳ Awaiting Quorum'}
               </span>
             </div>
           </div>
         )}
 
-        {/* Instructions (compact) */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 mb-4 text-[11px]">
-          🟢 green = best price (auto) • 🔵 blue = your selection • Click a price to select
+        {/* ─── Instructions ─── */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 mb-4 text-[11px] text-blue-800">
+           <strong>Green</strong> = best price (auto-selected) · {' '}
+          <strong>Blue</strong> = your pick · 🏆 = best value · Click any price cell
+          to select that bidder for that item
         </div>
 
-        {/* ============ EXCEL-LIKE PIVOT TABLE (COMPACT) ============ */}
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-          {/* Table wrapper with horizontal and vertical scroll */}
-          <div className="overflow-auto ">
-            <table className="border-collapse text-[11px] leading-tight">
-              <thead className="bg-gray-100 sticky top-0 z-20">
+      
+        <div className="bg-white rounded-lg shadow-sm border border-gray-300 overflow-hidden">
+        
+          <div
+            ref={topScrollRef}
+            className="overflow-x-auto overflow-y-hidden border-b border-gray-200 bg-gray-50"
+            style={{ height: 14 }}
+          >
+            <div style={{ width: tableWidth, height: 1 }} />
+          </div>
+
+          
+          <div
+            ref={bottomScrollRef}
+            className="overflow-auto"
+            style={{ maxHeight: 'calc(100vh - 340px)' }}
+          >
+            <table className="border-collapse text-[11px] leading-tight w-max">
+              <thead className="sticky top-0 z-20">
                 <tr>
-                  <th className="sticky left-0 bg-gray-100 z-30 px-2 py-1.5 text-left font-medium text-gray-600 min-w-37.5">
-                    Item
+                  <th
+                    className="sticky left-0 z-30 bg-gray-200 border-r-2 border-b-2 border-gray-400 px-3 py-2 text-left font-bold text-gray-800 uppercase text-[10px] tracking-wide"
+                    style={{ minWidth: 260, maxWidth: 260 }}
+                  >
+                    Item Description
                   </th>
                   {bidders.map((bidder) => (
-                    <th key={bidder.id} className="px-1 py-1.5 text-center min-w-27.5">
-                      <div className="font-semibold text-gray-800 truncate" title={bidder.name}>
-                        {bidder.name.length > 15 ? bidder.name.substring(0, 15) + '...' : bidder.name}
+                    <th
+                      key={bidder.id}
+                      className="bg-gray-200 border-r border-b-2 border-gray-400 px-2 py-2 text-center"
+                      style={{ minWidth: 120 }}
+                    >
+                      <div
+                        className="font-bold text-gray-800 text-[11px] truncate"
+                        title={bidder.name}
+                      >
+                        {bidder.name.length > 16
+                          ? bidder.name.substring(0, 16) + '…'
+                          : bidder.name}
                       </div>
-                      {/* <div className="text-gray-500 text-[10px]">${bidder.totalValue?.toLocaleString()}</div>
-                      <div className="text-blue-600 font-bold text-[10px]">
+                      <div className="text-[10px] text-gray-600 font-normal mt-0.5">
+                        ${bidder.totalValue?.toLocaleString()}
+                      </div>
+                      <div className="text-[10px] text-blue-700 font-semibold">
                         {bidder.scores?.weighted?.toFixed(1)}%
-                      </div> */}
+                      </div>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => {
-                  const validBids = item.bids.filter((b) => b.unitPrice !== null && b.unitPrice !== undefined);
-                  const bestPrice = validBids.length > 0
-                    ? Math.min(...validBids.map((b) => parseFloat(b.unitPrice) || 0))
-                    : null;
-
-                  return (
-                    <tr key={item.itemId} className="hover:bg-gray-50">
-                      <td className="sticky left-0 bg-white px-2 py-1 border-b border-r border-gray-600 font-medium">
-                        <div className="truncate" title={item.itemName}>
-                          {item.itemName}
-                        </div>
-                        <div className="text-[10px] text-gray-500">
-                          Qty: {item.quantity} {item.unit}
-                        </div>
-                      </td>
-                      {bidders.map((bidder) => {
-                        const bid = getBid(item, bidder.id);
-                        if (!bid || bid.unitPrice === null || bid.unitPrice === undefined) {
-                          return (
-                            <td key={bidder.id} className="px-1 py-1 text-center text-gray-300 border-b border-gray-100">
-                              -
-                            </td>
-                          );
-                        }
-                        const price = parseFloat(bid.unitPrice) || 0;
-                        const isBest = price === bestPrice && price > 0;
-                        const isSelected = selectedBids[item.itemId] === bidder.id;
-
-                        return (
-                          <td key={bidder.id} className="px-0.5 py-0.5 text-center border-b border-r border-gray-600 ">
-                            <button
-                              onClick={() => {
-                                setSelectedBids((prev) => ({ ...prev, [item.itemId]: bidder.id }));
-                                toast.success(`Selected ${bidder.name?.substring(0, 20)}`);
-                              }}
-                              className={` w-full px-1 py-0.5 rounded border transition-colors ${
-                                isSelected
-                                  ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-300'
-                                  : isBest
-                                  ? 'bg-green-50 border-green-400'
-                                  : 'bg-white border-none hover:border-gray-300'
-                              }`}
-                              title={`${bid.manufacturer || ''} - ${price}`}
-                            >
-                              <div className="font-bold">${price.toFixed(2)}</div>
-                              {isBest && !isSelected && (
-                                <div className="text-[10px] text-green-700">Best</div>
-                              )}
-                              {isSelected && (
-                                <div className="text-[10px] text-blue-700">Selected</div>
-                              )}
-                            </button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
+                {items.map((item, idx) => (
+                  <ComparisonRow
+                    key={item.itemId}
+                    item={item}
+                    bidders={bidders}
+                    selectedBidderId={selectedBids[item.itemId]}
+                    bestPrice={bestPriceMap[item.itemId]}
+                    onSelect={handleSelect}
+                    index={idx}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
         </div>
+
+        {/* ─── Item count footer ─── */}
+        <div className="text-center text-[11px] text-gray-500 mt-2">
+          {items.length} item{items.length !== 1 ? 's' : ''} × {bidders.length} bidder
+          {bidders.length !== 1 ? 's' : ''}
+        </div>
       </div>
 
-      {/* Sticky bottom bar (compact) */}
+      {/* ─── STICKY BOTTOM BAR ─── */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-2xl p-3 z-40">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div>
             <span className="text-sm font-semibold">
               {selectedCount}/{totalItems} selected
             </span>
-            {!allSelected && <span className="text-xs text-red-500 ml-2">Select all items</span>}
+            {!allSelected && (
+              <span className="text-xs text-red-500 ml-2">Select all items</span>
+            )}
           </div>
+
           <div className="hidden lg:flex gap-2 flex-wrap">
-            {Object.entries(getSelectionSummary()).map(([bidderId, info]) => {
+            {Object.entries(selectionSummary).map(([bidderId, info]) => {
               const bidder = bidders.find((b) => b.id === bidderId);
               return (
-                <span key={bidderId} className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
-                  {bidder?.name?.substring(0, 10)} ({info.count})
+                <span
+                  key={bidderId}
+                  className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200"
+                >
+                  {bidder?.name?.substring(0, 12)} ({info.count})
                 </span>
               );
             })}
           </div>
+
           <button
-              onClick={() => {
-                if (!quorumReached) {
-                  toast.error('Committee voting quorum has not been reached yet.');
-                  return;
-                }
-                if (votingStatus?.majorityDecision !== 'APPROVE') {
-                  toast.error('Committee has not approved this tender. Award is not allowed.');
-                  return;
-                }
-                if (!allSelected) {
-                  toast.error(`Please select winners for all ${totalItems} items`);
-                  return;
-                }
-                setShowConfirm(true);
-              }}
-              disabled={!allSelected || !quorumReached || votingStatus?.majorityDecision !== 'APPROVE'}
-              className={`px-8 py-3 rounded-xl font-bold text-lg transition-all shadow-lg ${
-                allSelected && quorumReached && votingStatus?.majorityDecision === 'APPROVE'
-                  ? 'bg-green-600 text-white hover:bg-green-700 hover:shadow-xl cursor-pointer animate-pulse'
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              }`}
-              title={
-                !allSelected
-                  ? 'Select winners for all items'
-                  : !quorumReached
-                  ? 'Waiting for committee quorum'
-                  : votingStatus?.majorityDecision !== 'APPROVE'
-                  ? 'Committee must approve before awarding'
-                  : 'Award now'
+            onClick={() => {
+              if (!quorumReached) {
+                toast.error('Committee voting quorum has not been reached yet.');
+                return;
               }
-            >
-              Award Winners ({selectedCount}/{totalItems})
-            </button>
+              if (votingStatus?.majorityDecision !== 'APPROVE') {
+                toast.error('Committee has not approved this tender.');
+                return;
+              }
+              if (!allSelected) {
+                toast.error(`Please select winners for all ${totalItems} items`);
+                return;
+              }
+              setShowConfirm(true);
+            }}
+            disabled={!canAward}
+            className={`px-8 py-3 rounded-xl font-bold text-sm transition-all shadow-lg ${
+              canAward
+                ? 'bg-green-600 text-white hover:bg-green-700 hover:shadow-xl cursor-pointer'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+            title={
+              !allSelected
+                ? 'Select winners for all items'
+                : !quorumReached
+                ? 'Waiting for committee quorum'
+                : votingStatus?.majorityDecision !== 'APPROVE'
+                ? 'Committee must approve before awarding'
+                : 'Award now'
+            }
+          >
+            🏆 Award Winners ({selectedCount}/{totalItems})
+          </button>
         </div>
       </div>
 
-      {/* Confirmation Modal */}
+      {/* ─── CONFIRMATION MODAL ─── */}
       {showConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setShowConfirm(false)}>
-          <div className="bg-white rounded-xl p-5 max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+          onClick={() => setShowConfirm(false)}
+        >
+          <div
+            className="bg-white rounded-xl p-5 max-w-md w-full mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="text-center mb-4">
               <TrophyIcon className="h-8 w-8 text-yellow-500 mx-auto" />
               <h3 className="font-bold text-lg">Confirm Award</h3>
               <p className="text-sm text-gray-500">{data.tenderInfo?.title}</p>
             </div>
-            <div className="max-h-40 overflow-y-auto space-y-2 mb-4">
-              {Object.entries(getSelectionSummary()).map(([bidderId, info]) => {
+
+            <div className="max-h-60 overflow-y-auto space-y-2 mb-4">
+              {Object.entries(selectionSummary).map(([bidderId, info]) => {
                 const bidder = bidders.find((b) => b.id === bidderId);
                 return (
-                  <div key={bidderId} className="flex justify-between text-sm p-2 bg-gray-50 rounded">
+                  <div
+                    key={bidderId}
+                    className="flex justify-between text-sm p-2 bg-gray-50 rounded"
+                  >
                     <span className="font-medium">{bidder?.name}</span>
-                    <span>{info.count} items – ${info.totalValue.toLocaleString()}</span>
+                    <span>
+                      {info.count} items — ${info.totalValue.toLocaleString()}
+                    </span>
                   </div>
                 );
               })}
             </div>
+
             <div className="flex gap-3">
-              <button onClick={() => setShowConfirm(false)} className="flex-1 py-2 border rounded">Cancel</button>
+              <button
+                onClick={() => setShowConfirm(false)}
+                className="flex-1 py-2 border rounded hover:bg-gray-50"
+              >
+                Cancel
+              </button>
               <button
                 onClick={() => awardMutation.mutate()}
                 disabled={awardMutation.isLoading}
