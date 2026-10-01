@@ -24,8 +24,6 @@ class NotificationService {
   }
 
   
-  // 1. NEW TENDER PUBLISHED - Notify Bidders
-  
   async notifyBiddersNewTender(tenderId) {
     if (!this.emailEnabled) {
       console.log('⚠️ Email disabled, skipping tender notification');
@@ -113,8 +111,6 @@ class NotificationService {
   }
 
 
-  // 2. BID SUBMITTED - Confirmation to Bidder
- 
   async sendBidConfirmation(email, bidData) {
     if (!this.emailEnabled) {
       console.log('⚠️ Email disabled, skipping bid confirmation');
@@ -166,8 +162,6 @@ class NotificationService {
     }
   }
 
-  
-  // 3. TENDER AWARDED - Notify Winner(s)
   
   async notifyWinnersOfAward(tenderId) {
     if (!this.emailEnabled) {
@@ -255,9 +249,6 @@ class NotificationService {
     }
   }
 
-  
-  // 4. BIDDER VERIFIED - Notify Bidder
-  
   async notifyBidderVerified(bidderId) {
     if (!this.emailEnabled) {
       console.log('⚠️ Email disabled, skipping verification notification');
@@ -319,6 +310,142 @@ class NotificationService {
       return { sent: false, message: error.message };
     }
   }
+
+async sendBidderApplicationReceived(email, data) {
+  if (!this.emailEnabled) return;
+  try {
+    await this.transporter.sendMail({
+      from: `"Hospital Procurement" <${process.env.EMAIL_FROM}>`,
+      to: email,
+      subject: `📋 Application Received — ${data.companyName}`,
+      html: `
+        <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;">
+          <div style="background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:25px;border-radius:10px 10px 0 0;">
+            <h1 style="color:white;margin:0;">Application Received</h1>
+          </div>
+          <div style="background:white;padding:25px;border:1px solid #e5e7eb;border-radius:0 0 10px 10px;">
+            <p>Dear <strong>${data.companyName}</strong>,</p>
+            <p>Thank you for registering on our Hospital Procurement System.</p>
+            <p>Your application is currently <strong>under review</strong> by our procurement team. 
+            You will receive another email once a decision has been made.</p>
+            <p style="color:#6b7280;font-size:12px;margin-top:20px;">
+              If you did not submit this application, please ignore this email.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error('Application received email failed:', err.message);
+  }
+}
+
+async notifyAdminsNewBidderApplication(data) {
+  if (!this.emailEnabled) return;
+  try {
+    const User = (await import('../models/User.js')).default;
+    const admins = await User.find({
+      role: { $in: ['ADMIN', 'PROCUREMENT_OFFICER'] },
+      isActive: true,
+    }).select('email');
+
+    const adminEmails = admins.map((a) => a.email).filter(Boolean);
+    if (adminEmails.length === 0) return;
+
+    await this.transporter.sendMail({
+      from: `"Hospital Procurement" <${process.env.EMAIL_FROM}>`,
+      bcc: adminEmails,
+      subject: `🔔 New Bidder Application: ${data.companyName}`,
+      html: `
+        <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;">
+          <div style="background:linear-gradient(135deg,#f59e0b,#d97706);padding:25px;border-radius:10px 10px 0 0;">
+            <h1 style="color:white;margin:0;">New Bidder Application</h1>
+          </div>
+          <div style="background:white;padding:25px;border:1px solid #e5e7eb;border-radius:0 0 10px 10px;">
+            <h3 style="color:#1e3a8a;">${data.companyName}</h3>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+              <tr><td style="padding:8px;color:#6b7280;font-weight:bold;">Registration #:</td><td style="padding:8px;">${data.registrationNumber}</td></tr>
+              <tr><td style="padding:8px;color:#6b7280;font-weight:bold;">Contact:</td><td style="padding:8px;">${data.contactName}</td></tr>
+              <tr><td style="padding:8px;color:#6b7280;font-weight:bold;">Email:</td><td style="padding:8px;">${data.contactEmail}</td></tr>
+            </table>
+            <div style="text-align:center;">
+              <a href="${process.env.CLIENT_URL}/admin/bidder-approvals"
+                 style="background:#2563eb;color:white;padding:12px 30px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">
+                Review Application
+              </a>
+            </div>
+          </div>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error('Admin notification email failed:', err.message);
+  }
+}
+
+async sendBidderApproved(email, data) {
+  if (!this.emailEnabled) return;
+  try {
+    await this.transporter.sendMail({
+      from: `"Hospital Procurement" <${process.env.EMAIL_FROM}>`,
+      to: email,
+      subject: `✅ Account Approved — ${data.companyName}`,
+      html: `
+        <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;">
+          <div style="background:linear-gradient(135deg,#059669,#047857);padding:25px;border-radius:10px 10px 0 0;">
+            <h1 style="color:white;margin:0;">✅ Account Approved</h1>
+          </div>
+          <div style="background:white;padding:25px;border:1px solid #e5e7eb;border-radius:0 0 10px 10px;">
+            <p>Dear <strong>${data.companyName}</strong>,</p>
+            <p>Great news! Your bidder account has been <strong>approved</strong>.</p>
+            <p>You can now log in and start bidding on tenders.</p>
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;padding:15px;border-radius:8px;margin:20px 0;">
+              <p style="margin:0;"><strong>Login Email:</strong> ${data.loginEmail}</p>
+              <p style="margin:5px 0 0;">Use the password you created during registration.</p>
+            </div>
+            <div style="text-align:center;">
+              <a href="${data.loginUrl}"
+                 style="background:#059669;color:white;padding:12px 30px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">
+                Log In Now
+              </a>
+            </div>
+          </div>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error('Approval email failed:', err.message);
+  }
+}
+
+async sendBidderRejected(email, data) {
+  if (!this.emailEnabled) return;
+  try {
+    await this.transporter.sendMail({
+      from: `"Hospital Procurement" <${process.env.EMAIL_FROM}>`,
+      to: email,
+      subject: `Application Update — ${data.companyName}`,
+      html: `
+        <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;">
+          <div style="background:linear-gradient(135deg,#dc2626,#991b1b);padding:25px;border-radius:10px 10px 0 0;">
+            <h1 style="color:white;margin:0;">Application Update</h1>
+          </div>
+          <div style="background:white;padding:25px;border:1px solid #e5e7eb;border-radius:0 0 10px 10px;">
+            <p>Dear <strong>${data.companyName}</strong>,</p>
+            <p>After reviewing your application, we are unable to approve your bidder account at this time.</p>
+            <div style="background:#fef2f2;border:1px solid #fecaca;padding:15px;border-radius:8px;margin:20px 0;">
+              <p style="margin:0;color:#991b1b;"><strong>Reason:</strong></p>
+              <p style="margin:5px 0 0;color:#991b1b;">${data.reason}</p>
+            </div>
+            <p>If you believe this is an error or you have additional documentation to provide, please contact our procurement office.</p>
+          </div>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error('Rejection email failed:', err.message);
+  }
+}
 }
 
 const notificationService = new NotificationService();

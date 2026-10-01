@@ -11,6 +11,7 @@ import {
   getBidderStats,
   getMyBidderProfile
 } from '../controllers/bidder.controller.js';
+import { approveBidder, getBidderApplication, getPendingBidders, getPendingCount, rejectBidder } from '../controllers/bidderSignup.controller.js';
 
 
 
@@ -31,6 +32,11 @@ router.post('/', protect,bidderValidation, registerBidder);
 router.get('/my-profile', protect, getMyBidderProfile)
 router.get('/stats', protect, getBidderStats);
 router.get('/', protect, getBidders);
+router.get('/admin/pending', protect, authorize('ADMIN', 'PROCUREMENT_OFFICER'), getPendingBidders);
+router.get('/admin/pending/count', protect,authorize('ADMIN', 'PROCUREMENT_OFFICER'), getPendingCount);
+router.get('/admin/:id/application', protect, authorize('ADMIN', 'PROCUREMENT_OFFICER'), getBidderApplication);
+router.post('/admin/:id/approve', protect, authorize('ADMIN', 'PROCUREMENT_OFFICER'), approveBidder);
+router.post('/admin/:id/reject', protect, authorize('ADMIN', 'PROCUREMENT_OFFICER'), rejectBidder);
 router.get('/:id', protect, getBidder);
 router.put('/:id', protect, updateBidder);
 router.post('/:id/verify', protect, authorize('ADMIN', 'PROCUREMENT_OFFICER'), verifyBidder);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { API_URL, useAuth } from '../contexts/AuthContext';
 import {
   HomeIcon,
   DocumentTextIcon,
@@ -20,6 +20,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon
 } from '@heroicons/react/24/outline';
+import { useQuery } from 'react-query';
 
 const DashboardLayout = () => {
   const { user, logout, isAdmin, isProcurementOfficer, isCommitteeMember, isDepartmentHead, isCFO } = useAuth();
@@ -28,8 +29,20 @@ const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
 
-
-  // Navigation items with role-based filtering
+const { data: pendingCount } = useQuery(
+  'pending-bidder-count',
+  async () => {
+    const res = await axios.get(`${API_URL}/api/bidders/admin/pending/count`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    });
+    return res.data.data.count;
+  },
+  {
+    enabled: isAdmin || isProcurementOfficer,
+    refetchInterval: 60000,  
+  }
+);
+  
   const allNavigation = [
     { 
       section: 'Main',
@@ -67,6 +80,7 @@ const DashboardLayout = () => {
         { name: 'Committee', href: '/committee', icon: UserGroupIcon, show: isAdmin || isCommitteeMember },
         { name: 'User Management', href: '/users', icon: UserGroupIcon, show: isAdmin },
         { name: 'Bidders', href: '/bidders', icon: BuildingOfficeIcon, show: isAdmin || isProcurementOfficer },
+        {name:'Bidder Approvals', href:'/admin/bidder-approvals', icon:BuildingOfficeIcon, show:isAdmin || isProcurementOfficer, badge:pendingCount > 0 ? pendingCount : null},
         { name: 'Settings', href: '/settings', icon: Cog6ToothIcon, show: isAdmin },
       ]
     },
@@ -108,6 +122,7 @@ const DashboardLayout = () => {
                   {section.items.map((item) => {
                     const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/');
                     return (
+                      <>
                       <Link
                         key={item.name}
                         to={item.href}
@@ -121,6 +136,11 @@ const DashboardLayout = () => {
                         <item.icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-gray-500' : 'text-gray-700'}`} />
                         {sidebarOpen && <span className="ml-3">{item.name}</span>}
                       </Link>
+                  
+                  {/* <span className="ml-auto bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">
+                    {item?.badge ? '':  item?.badge}
+                  </span> */}
+                </>
                     );
                   })}
                 </div>

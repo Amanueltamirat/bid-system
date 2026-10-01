@@ -310,50 +310,59 @@ export const blacklistBidder = async(req, res) => {
     }
 };
 
-export const getMyBidderProfile = async( req, res ) =>{
-    try {
-        const userId = req.user._id;
-        const userEmail = req.user.email;
+export const getMyBidderProfile = async (req, res) => {
+  try {
+    const bidder = await Bidder.findOne({
+      $or: [
+        { user: req.user._id },
+        { registeredBy: req.user._id },
+        { 'primaryContact.email': req.user.email },
+      ],
+    });
 
-        console.log('Finding bidder profile for:', userEmail);
-
-        let bidder = await Bidder.findOne({ registeredBy: userId});
-        if(!bidder) {
-            bidder = await Bidder.findOne({ 'primaryContact.email': userEmail});
-        };
-
-        if(!bidder) {
-            bidder = await Bidder.findOne({'contactInfo.email': userEmail})
-        }
-
-        if(!bidder) {
-         return res.status(404).json({
-            message: 'No bidder profile found for this user. please contact admin to register as a bidder.'
-         })   
-        };
-
-        if(bidder.status !== 'ACTIVE') {
-            return res.status(400).json({
-                success:false,
-                message:`Your bidder account is ${bidder.status}. Only Active bidders can submit bids.`
-            })
-        }
-        res.json({
-            success:true,
-            data: {
-                _id:bidder._id,
-                companyName:bidder.companyName,
-                registrationNumber:bidder.registrationNumber,
-                status:bidder.status,
-                contactInfo:bidder.contactInfo,
-                primaryContact:bidder.primaryContact
-            }
-        })
-    } catch (error) {
-        console.error('Get my bidder profile error', error);
-        res.status(500).json({ success: false, message:error.message})
+    if (!bidder) {
+      return res.status(404).json({
+        success: false,
+        message: 'No bidder profile linked to your account.',
+      });
     }
-}
+
+    if (bidder.approvalStatus === 'PENDING') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your application is under review. You will be notified by email once approved.',
+      });
+    }
+
+    if (bidder.approvalStatus === 'REJECTED') {
+      return res.status(403).json({
+        success: false,
+        message: `Your application was rejected. Reason: ${bidder.approvalNotes || 'Not specified'}`,
+      });
+    }
+
+    if (bidder.status !== 'ACTIVE') {
+      return res.status(400).json({
+        success: false,
+        message: `Your account status is ${bidder.status}.`,
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        _id: bidder._id,
+        companyName: bidder.companyName,
+        registrationNumber: bidder.registrationNumber,
+        status: bidder.status,
+        contactInfo: bidder.contactInfo,
+        primaryContact: bidder.primaryContact,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 //  bidder statistics 
 

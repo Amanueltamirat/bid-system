@@ -165,9 +165,8 @@ const TenderDetail = () => {
   const statusBadge = getStatusBadge(tender.status);
   const StatusIcon = statusBadge.icon;
 
-  /* ═══════════════════════════════════════════════════════════ */
-  /*           BIDDER VIEW — restricted, simplified             */
-  /* ═══════════════════════════════════════════════════════════ */
+
+
   if (isBidder) {
     return (
       <div className="min-h-screen bg-gray-50">
@@ -345,9 +344,7 @@ const TenderDetail = () => {
     );
   }
 
-  /* ═══════════════════════════════════════════════════════════ */
-  /*           INTERNAL STAFF VIEW — full access                */
-  /* ═══════════════════════════════════════════════════════════ */
+ 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}

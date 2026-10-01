@@ -110,7 +110,23 @@ const userSchema = new mongoose.Schema({
     ipAddress: String,
     userAgent: String,
     details: mongoose.Schema.Types.Mixed
-  }]
+  }],
+  approvalStatus:{
+    type:String,
+    enum: ['PENDING', 'APPROVED', 'REJECTED', null],
+    default:null
+  },
+  approveNotes: {
+    type:String,
+    default:''
+  },
+  approvedBy:{
+    type:mongoose.Schema.Types.ObjectId,
+    ref:'User'
+  },
+  approvedAt:{
+    type:Date
+  },
 }, {
   timestamps: true,
   toJSON: { virtuals: true },

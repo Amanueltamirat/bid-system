@@ -10,6 +10,8 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 import DashboardLayout from './layouts/DashboardLayout';
 import AuthLayout from './layouts/AuthLayout';
+import BidderSignup from './pages/BidderSignup';
+import BidderApprovals from './pages/BidderApprovals';
 
 // Lazy pages
 const Login = lazy(() => import('./pages/Login'));
@@ -192,6 +194,26 @@ function App() {
                 }
               />
             </Route>
+            <Route 
+            path='bidder-signup' 
+            element ={
+            <Suspense fallback={<SuspenseFallback/>}>
+                  <BidderSignup/>
+            </Suspense>
+          }
+          />
+            <Route
+          path="/admin/bidder-approvals"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN', 'PROCUREMENT_OFFICER']}>
+              <Suspense fallback={<SuspenseFallback />}>
+                {/* <ErrorBoundary>
+                </ErrorBoundary> */}
+                  <BidderApprovals />
+              </Suspense>
+            </ProtectedRoute>
+          }
+        />
           </Routes>
         </Router>
       </AuthProvider>

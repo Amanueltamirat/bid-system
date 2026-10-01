@@ -21,21 +21,40 @@ export const login = async (req, res) => {
       });
     }
 
+
     const user = await User.findOne({ email }).select('+password');
 
-    if (!user) {
+
+      if (!user) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
       });
-    }
+    }     
 
-    if (!user.isActive) {
-      return res.status(401).json({
-        success: false,
-        message: 'Account is deactivated'
-      });
-    }
+       if (user.approvalStatus === 'PENDING') {
+          return res.status(403).json({
+            success: false,
+            code: 'PENDING_APPROVAL',
+            message: 'Your application is still under review. You will receive an email once approved.',
+          });
+        }
+
+        if (user.approvalStatus === 'REJECTED') {
+          return res.status(403).json({
+            success: false,
+            code: 'APPLICATION_REJECTED',
+            message: `Your application was rejected. Reason: ${user.approvalNotes || 'Not specified'}`,
+          });
+        }
+
+        if (!user.isActive) {
+          return res.status(403).json({
+            success: false,
+            code: 'ACCOUNT_INACTIVE',
+            message: 'Your account is inactive. Please contact support.',
+          });
+        }
 
     const isMatch = await user.comparePassword(password);
 

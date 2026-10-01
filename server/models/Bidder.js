@@ -11,6 +11,16 @@ const bidderSchema = new mongoose.Schema({
     ref: 'User',
     index: true,
   },
+  approvalStatus: {
+  type: String,
+  enum: ['PENDING', 'APPROVED', 'REJECTED', null],
+  default: null,
+},
+approvalNotes: { type: String, default: '' },
+approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+approvedAt: { type: Date },
+
+selfRegistered: { type: Boolean, default: false },
   registrationNumber: {
     type: String,
     required: [true, 'Registration number is required'],

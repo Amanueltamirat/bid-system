@@ -105,6 +105,9 @@ const seedDatabase = async () => {
     });
     console.log(`   ✅ Bidder: ${bidderUser.email} (Password: Bidder123!)`);
 
+
+ 
+
     const procurementOfficer = await User.create({
       employeeId: 'EMP002',
       email: 'robert.wilson@hospital.com',
@@ -194,10 +197,7 @@ const seedDatabase = async () => {
 
     console.log('   ✅ Users created successfully!\n');
 
-await Bidder.updateOne(
-  { companyName: 'Medtronic Inc.' },
-  { user: bidderUser._id, registeredBy: bidderUser._id }
-);
+
 
     // ============================================
 // 2A. CREATE ERP MOCK DATA
@@ -703,6 +703,13 @@ console.log(`   ✅ ERP Budgets: ${erpBudgets.length} departments\n`);
         registrationDate: new Date('2024-01-19')
       }
     ]);
+        await Bidder.updateOne(
+      { registrationNumber: 'MED-2024-001' },
+      {
+        user: bidderUser._id,
+        registeredBy: bidderUser._id,
+      }
+    );
 
     console.log(`   ✅ Created ${bidders.length} bidders\n`);
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -205,7 +205,14 @@ const Login = () => {
           </div>
         </div>
       </motion.div>
-
+      <div className="mt-6 text-center">
+        <p className="text-sm text-gray-600">
+          Not registered yet?{' '}
+          <Link to="/bidder-signup" className="text-blue-600 hover:underline font-medium">
+            Register as a Bidder
+          </Link>
+        </p>
+      </div>
       {/* Footer */}
       <div className="mt-8 text-center">
         <p className="text-xs text-gray-500">
