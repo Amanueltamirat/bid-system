@@ -23,7 +23,54 @@ class NotificationService {
     }
   }
 
-  
+  async sendPasswordReset(email, data) {
+    if(!this.emailEnabled) return;
+    await this.transporter.sendMail({
+      from: `"Hospital Procurement" <${process.env.EMAIL_FROM}>`,
+      to:email,
+      subject:'Password Reset Request',
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;">
+        <div style="background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:25px;border-radius:10px 10px 0 0;">
+          <h1 style="color:white;margin:0;">Password Reset</h1>
+        </div>
+        <div style="background:white;padding:25px;border:1px solid #e5e7eb;border-radius:0 0 10px 10px;">
+          <p>Hello <strong>${data.name || 'User'}</strong>,</p>
+          <p>You requested a password reset. Click below to set a new password:</p>
+          <div style="text-align:center;margin:25px 0;">
+            <a href="${data.resetUrl}" style="background:#2563eb;color:white;padding:12px 30px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">
+              Reset Password
+            </a>
+          </div>
+          <p style="color:#6b7280;font-size:13px;">This link expires in <strong>${data.expiresInMinutes} minutes</strong>.</p>
+          <p style="color:#6b7280;font-size:13px;">If you did not request this, ignore this email — your password remains unchanged.</p>
+        </div>
+      </div>
+    `,
+    })
+  }
+
+  async sendPasswordChanged(email, data) {
+  if (!this.emailEnabled) return;
+  await this.transporter.sendMail({
+    from: `"Hospital Procurement" <${process.env.EMAIL_FROM}>`,
+    to: email,
+    subject: '✅ Your password was changed',
+    html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;">
+        <div style="background:linear-gradient(135deg,#059669,#047857);padding:25px;border-radius:10px 10px 0 0;">
+          <h1 style="color:white;margin:0;">Password Changed</h1>
+        </div>
+        <div style="background:white;padding:25px;border:1px solid #e5e7eb;border-radius:0 0 10px 10px;">
+          <p>Hello <strong>${data.name || 'User'}</strong>,</p>
+          <p>Your password was successfully changed on ${new Date().toLocaleString()}.</p>
+          <p>If this wasn't you, contact our support team immediately.</p>
+        </div>
+      </div>
+    `,
+  });
+}
+
   async notifyBiddersNewTender(tenderId) {
     if (!this.emailEnabled) {
       console.log('⚠️ Email disabled, skipping tender notification');

@@ -1,50 +1,51 @@
 import logger from '../utils/logger.js';
 
-const errorHandler = (err, req, res, next) => {
-  let error = { ...err };
-  error.message = err.message;
-  
-  logger.error({
-    message: error.message,
-    stack: err.stack,
-    url: req.originalUrl,
-    method: req.method,
-    ip: req.ip
-  });
-  
-  // Mongoose bad ObjectId
-  if (err.name === 'CastError') {
-    const message = 'Resource not found';
-    error = { message, statusCode: 404 };
+export const errorHandler = (err, req, res, next) => {
+  // Handle every possible shape of "err"
+  const realErr = err instanceof Error ? err : new Error(String(err) || 'Unknown error');
+
+  console.error('════════════════════════════════════════');
+  console.error('❌ ERROR at:', req.method, req.originalUrl);
+  console.error('  Name     :', realErr.name);
+  console.error('  Message  :', realErr.message);
+  console.error('  Code     :', realErr.code);
+  console.error('  HTTP     :', realErr.http_code || realErr.status || 500);
+  console.error('  Stack    :');
+  console.error(realErr.stack);
+  console.error('  Raw err  :', err);
+  console.error('════════════════════════════════════════');
+
+  // Multer-specific
+  if (realErr.name === 'MulterError') {
+    return res.status(400).json({
+      success: false,
+      message: `Upload error: ${realErr.message} (code: ${realErr.code})`,
+    });
   }
-  
-  // Mongoose duplicate key
-  if (err.code === 11000) {
-    const message = 'Duplicate field value entered';
-    error = { message, statusCode: 400 };
+
+  // Cloudinary errors
+  if (realErr.http_code) {
+    return res.status(realErr.http_code).json({
+      success: false,
+      message: realErr.message,
+    });
   }
-  
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors).map(val => val.message).join(', ');
-    error = { message, statusCode: 400 };
+
+  // Mongoose validation
+  if (realErr.name === 'ValidationError') {
+    return res.status(400).json({
+      success: false,
+      message: Object.values(realErr.errors).map((e) => e.message).join(', '),
+    });
   }
-  
+
   // JWT errors
-  if (err.name === 'JsonWebTokenError') {
-    const message = 'Invalid token';
-    error = { message, statusCode: 401 };
+  if (realErr.name === 'JsonWebTokenError' || realErr.name === 'TokenExpiredError') {
+    return res.status(401).json({ success: false, message: 'Invalid or expired token' });
   }
-  
-  if (err.name === 'TokenExpiredError') {
-    const message = 'Token expired';
-    error = { message, statusCode: 401 };
-  }
-  
-  res.status(error.statusCode || 500).json({
+
+  res.status(realErr.status || 500).json({
     success: false,
-    message: error.message || 'Server Error',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+    message: realErr.message || 'Internal server error',
   });
 };
-export  { errorHandler };

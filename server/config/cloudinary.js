@@ -2,12 +2,12 @@ import { v2 as cloudinary} from 'cloudinary';
 import {CloudinaryStorage} from 'multer-storage-cloudinary';
 import multer from 'multer';
 import dotenv from 'dotenv';
-
+import path from 'path'
 
 dotenv.config();
 
 cloudinary.config({
-    cloud_name:process.env.CLOUDINARY_CLOUD_NAM,
+    cloud_name:process.env.CLOUDINARY_CLOUD_NAME,
     api_key:process.env.CLOUDINARY_API_KEY,
     api_secret:process.env.CLOUDINARY_API_SECRET
 });
@@ -58,11 +58,90 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
-// Create multer instances
+
+
+const makeFileFilter = (allowedMimes = [], allowedExts = []) => {
+  return (req, file, cb) => {
+    const mime = (file.mimetype || '').toLowerCase();
+    const ext = path.extname(file.originalname || '').toLowerCase();
+
+    const mimeOK = allowedMimes.length === 0 || allowedMimes.includes(mime);
+    const extOK  = allowedExts.length === 0 || allowedExts.includes(ext);
+
+    // ✅ Accept if EITHER the MIME OR the extension matches
+    if (mimeOK || extOK) {
+      return cb(null, true);
+    }
+
+    console.warn(`❌ File rejected: name="${file.originalname}" mime="${mime}" ext="${ext}"`);
+    cb(new Error(`File format not allowed: ${ext || mime}`), false);
+  };
+};
+
+/* ── Bidder docs ── */
+const bidderMimes = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'image/jpeg',
+  'image/png',
+  'application/octet-stream', // ✅ accept generic binary — validated by extension
+];
+const bidderExts = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.jpg', '.jpeg', '.png'];
+
+const bidderDocStorage = new CloudinaryStorage({
+  cloudinary,
+  params: async (req, file) => {
+    const bidderId = req.user?._id?.toString() || 'unknown';
+    return {
+      folder: `hospital-bids/bidder-docs/${bidderId}`,
+      resource_type: 'auto',
+      public_id: `${Date.now()}-${file.originalname.replace(/\.[^.]+$/, '')}`,
+    };
+  },
+});
+
+
+
+/* ── Organizational docs ── */
+const orgMimes = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'image/jpeg',
+  'image/png',
+  'application/octet-stream',
+];
+const orgExts = [
+  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+  '.jpg', '.jpeg', '.png',
+];
+
+const orgDocStorage = new CloudinaryStorage({
+  cloudinary,
+  params: async (req, file) => ({
+    folder: 'hospital-bids/organizational',
+    resource_type: 'auto',
+    public_id: `${Date.now()}-${file.originalname.replace(/\.[^.]+$/, '')}`,
+  }),
+});
+
+export const uploadOrgDocs = multer({
+  storage: orgDocStorage,
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: makeFileFilter(orgMimes, orgExts),
+});
+
 export const uploadBidDoc = multer({
-  storage: bidStorage,
-  fileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB
+  storage: bidderDocStorage,
+  limits: { fileSize: 25 * 1024 * 1024 },
+  fileFilter: makeFileFilter(bidderMimes, bidderExts),
 });
 
 export const uploadTenderDoc = multer({

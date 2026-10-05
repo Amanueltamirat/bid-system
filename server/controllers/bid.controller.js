@@ -701,6 +701,32 @@ export const getMyBid = async (req, res, next) => {
   }
 };
 
+
+
+export const getMyWonBids = async (req, res) => {
+  try {
+    const bidder = await Bidder.findOne({
+      $or: [
+        { user: req.user._id },
+        { registeredBy: req.user._id },
+        { 'primaryContact.email': req.user.email },
+      ],
+    });
+
+    if (!bidder) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const wonBids = await Bid.find({ bidder: bidder._id, status: 'AWARDED' })
+      .populate('tender', 'tenderNumber title department awardDetails')
+      .sort('-createdAt');
+
+    res.json({ success: true, data: wonBids });
+  } catch (err) {
+    console.error('getMyWonBids error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
 // @desc    Get my bids
 // @route   GET /api/bids/my-bids
 export const getMyBids = async (req, res, next) => {

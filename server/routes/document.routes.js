@@ -1,33 +1,47 @@
 import express from 'express';
-import { protect } from '../middleware/auth.middleware.js';
-import { uploadTenderDoc } from '../config/cloudinary.js';
+import { authorize, protect } from '../middleware/auth.middleware.js';
+import { uploadOrgDocs, uploadTenderDoc } from '../config/cloudinary.js';
 import {
   uploadDocument,
   uploadMultipleDocuments,
   downloadDocument,
   deleteDocument,
   getDocumentsByEntity,
-  verifyDocument
+  verifyDocument,
+  getPreviewUrl
 } from '../controllers/upload.controller.js';
+import { deleteOrgDocument, getOrgDocument, listOrgDocuments, trackDownload, trackView, updateOrgDocument, uploadOrgDocument } from '../controllers/orgDocument.controller.js';
 
 const router = express.Router();
 
-// Upload single document
-router.post('/upload', protect, uploadTenderDoc.single('document'), uploadDocument);
+router.get('/organizational', protect, listOrgDocuments);
+router.get('/organizational/:id', protect, getOrgDocument);
+router.post('/organizational/:id/view', protect, trackView);
+router.post('/organizational/:id/download', protect, trackDownload);
 
-// Upload multiple documents
-router.post('/upload-multiple', protect, uploadTenderDoc.array('documents', 10), uploadMultipleDocuments);
+router.post(
+  '/organizational',
+  protect,
+  authorize('ADMIN', 'PROCUREMENT_OFFICER'),
+  uploadOrgDocs.single('document'),
+  uploadOrgDocument
+);
 
-// Download document
-router.get('/:id/download', protect, downloadDocument);
+router.put(
+  '/organizational/:id',
+  protect,
+  authorize('ADMIN', 'PROCUREMENT_OFFICER'),
+  uploadOrgDocs.single('document'),
+  updateOrgDocument
+);
 
-// Delete document
-router.delete('/:id', protect, deleteDocument);
+router.delete(
+  '/organizational/:id',
+  protect,
+  authorize('ADMIN', 'PROCUREMENT_OFFICER'),
+  deleteOrgDocument
+);
 
-// Get documents by entity
-router.get('/entity/:entityType/:entityId', protect, getDocumentsByEntity);
-
-// Verify document with AI
-router.post('/:id/verify', protect, verifyDocument);
+router.get('/:id/preview-url', protect, getPreviewUrl);
 
 export default router;

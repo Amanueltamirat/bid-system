@@ -23,7 +23,7 @@ import {
 import { useQuery } from 'react-query';
 
 const DashboardLayout = () => {
-  const { user, logout, isAdmin, isProcurementOfficer, isCommitteeMember, isDepartmentHead, isCFO } = useAuth();
+  const { user, logout, isAdmin, isProcurementOfficer, isCommitteeMember, isDepartmentHead, isCFO,isBidder } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -65,6 +65,8 @@ const { data: pendingCount } = useQuery(
       items: [
         { name: 'AI Assistant', href: '/ai-assistant', icon: SparklesIcon, show: true },
         { name: 'Documents', href: '/documents', icon: ArchiveBoxIcon, show: true },
+        { name: 'My Documents', href: '/my-documents', icon: DocumentTextIcon, show: isBidder },
+
       ]
     },
     {

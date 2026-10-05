@@ -9,6 +9,8 @@ export const bidderSignup = async (req, res) => {
   session.startTransaction();
 
   try {
+    const raw = req.body.data ? JSON.parse(req.body.data) : req.body;
+
     const {
       companyName,
       registrationNumber,
@@ -19,7 +21,7 @@ export const bidderSignup = async (req, res) => {
       financialInfo,
       categories,
       password,
-    } = req.body;
+    } = raw;
 
     if (!companyName?.trim()) {
       await session.abortTransaction();
@@ -64,7 +66,7 @@ export const bidderSignup = async (req, res) => {
       });
     }
 
-    /* ── 3. Create User (pending) ── */
+   
     const user = await User.create(
       [
         {
@@ -84,7 +86,27 @@ export const bidderSignup = async (req, res) => {
       { session }
     ).then((docs) => docs[0]);
 
-    /* ── 4. Create Bidder (pending) ── */
+    const uploadedDocs = [];
+    if(req.files && req.files.length > 0) {
+        const types = Array.isArray(raw.documentTypes)
+        ? raw.documentTypes
+        : [raw.documentTypes].filter(Boolean);
+
+        req.files.forEach((file, idx) => {
+            uploadedDocs.push({
+                 type: types[idx] || 'OTHER',
+                name: file.originalname,
+                fileUrl: file.path,
+                publicId: file.filename,
+                fileSize: file.size,
+                mimeType: file.mimetype,
+                uploadedBy: user._id,
+                uploadedAt: new Date(),
+                verified: false,
+            })
+        })
+    }
+
     const bidder = await Bidder.create(
       [
         {
@@ -134,6 +156,7 @@ export const bidderSignup = async (req, res) => {
         'Application submitted successfully. Our procurement team will review and notify you by email.',
       data: {
         bidderId: bidder._id,
+        documentCount:uploadedDocs.length,
         status: 'PENDING_APPROVAL',
       },
     });

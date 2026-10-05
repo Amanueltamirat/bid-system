@@ -2,8 +2,6 @@ import cloudinary, { deleteFromCloudinary } from '../config/cloudinary.js';
 import Document from '../models/Document.js';
 import mongoose from 'mongoose';
 
-// @desc    Upload document
-// @route   POST /api/documents/upload
 export const uploadDocument = async (req, res) => {
   try {
     if (!req.file) {
@@ -45,8 +43,7 @@ export const uploadDocument = async (req, res) => {
   }
 };
 
-// @desc    Upload multiple documents
-// @route   POST /api/documents/upload-multiple
+
 export const uploadMultipleDocuments = async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
@@ -91,8 +88,6 @@ export const uploadMultipleDocuments = async (req, res) => {
   }
 };
 
-// @desc    Download document
-// @route   GET /api/documents/:id/download
 export const downloadDocument = async (req, res) => {
   try {
     const document = await Document.findById(req.params.id);
@@ -119,8 +114,7 @@ export const downloadDocument = async (req, res) => {
   }
 };
 
-// @desc    Delete document
-// @route   DELETE /api/documents/:id
+
 export const deleteDocument = async (req, res) => {
   try {
     const document = await Document.findById(req.params.id);
@@ -154,8 +148,7 @@ export const deleteDocument = async (req, res) => {
   }
 };
 
-// @desc    Get documents by entity
-// @route   GET /api/documents/entity/:entityType/:entityId
+
 export const getDocumentsByEntity = async (req, res) => {
   try {
     const { entityType, entityId } = req.params;
@@ -179,8 +172,7 @@ export const getDocumentsByEntity = async (req, res) => {
   }
 };
 
-// @desc    Verify document with AI
-// @route   POST /api/documents/:id/verify
+
 export const verifyDocument = async (req, res) => {
   try {
     const document = await Document.findById(req.params.id);
@@ -222,5 +214,51 @@ export const verifyDocument = async (req, res) => {
       success: false,
       message: 'Failed to verify document'
     });
+  }
+};
+
+
+export const getPreviewUrl = async (req, res) => {
+  try {
+    const Document = (await import('../models/Document.js')).default;
+    const OrgDocument = (await import('../models/OrgDocument.js')).default;
+
+    // Try normal Document
+    let doc = await Document.findById(req.params.id);
+    let source = 'document';
+
+    // Try OrgDocument
+    if (!doc) {
+      doc = await OrgDocument.findById(req.params.id);
+      source = 'org';
+    }
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Not found' });
+    }
+
+    const mime = doc.mimeType || '';
+    const url = doc.fileUrl;
+
+    // Determine preview type
+    let previewType = 'unsupported';
+    if (mime === 'application/pdf') previewType = 'pdf';
+    else if (mime.startsWith('image/')) previewType = 'image';
+    else if (mime.includes('word') || mime.includes('document')) previewType = 'word';
+    else if (mime.includes('excel') || mime.includes('spreadsheet')) previewType = 'excel';
+    else if (mime.includes('powerpoint') || mime.includes('presentation')) previewType = 'powerpoint';
+
+    res.json({
+      success: true,
+      data: {
+        url,
+        mimeType: mime,
+        name: doc.name,
+        previewType,
+        source,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };

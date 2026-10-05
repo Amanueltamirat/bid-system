@@ -7,129 +7,118 @@ import notificationService from "../services/notification.service.js";
 import erpService from '../services/erp.service.js';
 // import { id } from "date-fns/locale";
 
-export const registerBidder = async(req, res, next) =>{
-    try {
-        const errors = validationResult(req);
 
-        if(!errors.isEmpty()) {
-            return res.status(400).json({
-                success:false,
-                errors:errors.array()
-            });
-        }
-        const {
-            companyName,
-            registrationNumber,
-            taxId,
-            type,
-            contactInfo,
-            primaryContact,
-            certifications,
-            financialInfo,
-            categories
-        } = req.body;
-
-        // check if bidder already exists
-        const existingBidder = await Bidder.findOne({
-            $or :[
-                { registrationNumber },
-                { 'contactInfo.email': contactInfo?.email},
-                { companyName}
-            ]
-        });
-
-        if(existingBidder) {
-            return res.status(400).json({
-                success:false,
-                message:'A bidder with this name, registration number, or email aleady exists'
-            });
-        }
-
-        // Create Bidder
-         let formattedCertifications = [];
-
-         if(certifications && Array.isArray(certifications)) {
-            formattedCertifications = certifications.map(cert => {
-                // If it's already an object, return it
-
-                if(typeof cert === 'object' && cert.type) {
-                    return cert
-                }
-
-                // If it's a string, convert to object
-
-                if(typeof cert === 'string') {
-                    return {
-                        type:cert,
-                        number:'',
-                        issuedBy: '',
-                        issueDate:null,
-                        expiryDate:null,
-                        verified:false
-                    }; 
-                }
-                return cert;
-            })
-         }
-
-         let formattedCategories = [];
-
-         if(categories && Array.isArray(categories)) {
-            formattedCategories = categories.map(cat => {
-                if(typeof cat === 'string') return cat;
-                if(typeof cat === 'object' && cat.value) return cat.value;
-
-                return cat;
-            })
-         }
-        const bidder = await Bidder.create({
-            companyName,
-            registrationNumber,
-            taxId,
-            type,
-            contactInfo,
-            primaryContact,
-            certifications: formattedCertifications || [],
-            financialInfo,
-            categories: formattedCategories || [],
-            registrationDate: new Date(),
-            registeredBy: req.user._id,
-            user:req.user._id,
-            status:'PENDING_VERIFICATION'
-        });
-
-
-
-            const erpCheck = await erpService.isSupplierApproved(primaryContact?.email);
-            if (erpCheck.approved === false && erpCheck.reason?.includes('blacklisted')) {
-            return res.status(400).json({
-                success: false,
-                message: `Supplier cannot be registered: ${erpCheck.reason}`,
-            });
-            }
-// You can also auto-verify: if ERP status is APPROVED, auto-approve bidder.
-
-        res.status(201).json({
-            success:true,
-            data:bidder,
-            message: 'Bidder registered successfully. Pending verification.'
-        });
-    } catch (error) {
-        console.error('Register bidder error', error);
-    
-        if(error.name === 'ValidationError'){
-            const messages = Object.values(error.errors).map( err => err.message);
-            return res.status(400).json({success: false, message: messages.join(', ')});
-        }
-        
-        if(error.code === 11000) {
-            return res.status(400).json({success:false, message: 'Duplicate entry found'}
-
-            )};
-
-            res.status(500).json({success:false, message:'Failed to register bidder'})
+export const registerBidder = async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, errors: errors.array() });
     }
-}
+
+    const {
+      companyName, registrationNumber, taxId, type,
+      contactInfo, primaryContact, certifications,
+      financialInfo, categories,
+    } = req.body;
+
+    /* ── Duplicate check ── */
+    const existingBidder = await Bidder.findOne({
+      $or: [
+        { registrationNumber },
+        { 'contactInfo.email': contactInfo?.email },
+        { companyName },
+      ],
+    });
+
+    if (existingBidder) {
+      return res.status(400).json({
+        success: false,
+        message: 'A bidder with this name, registration number, or email already exists',
+      });
+    }
+
+    /* ── Format certifications ── */
+    let formattedCertifications = [];
+    if (certifications) {
+      const certArray = Array.isArray(certifications) ? certifications : [certifications];
+      formattedCertifications = certArray.map((cert) => {
+        if (typeof cert === 'object' && cert.type) return cert;
+        if (typeof cert === 'string') {
+          return { type: cert, number: '', issuedBy: '', verified: false };
+        }
+        return cert;
+      });
+    }
+
+    /* ── Format categories ── */
+    let formattedCategories = [];
+    if (categories) {
+      const catArray = Array.isArray(categories) ? categories : [categories];
+      formattedCategories = catArray.map((c) =>
+        typeof c === 'object' && c.value ? c.value : c
+      );
+    }
+
+    /* ── Process uploaded documents ── */
+    const uploadedDocs = [];
+    if (req.files && req.files.length > 0) {
+      const types = req.body.documentTypes
+        ? Array.isArray(req.body.documentTypes)
+          ? req.body.documentTypes
+          : [req.body.documentTypes]
+        : [];
+
+      req.files.forEach((file, idx) => {
+        uploadedDocs.push({
+          type: types[idx] || 'OTHER',
+          name: file.originalname,
+          fileUrl: file.path,
+          publicId: file.filename,
+          fileSize: file.size,
+          mimeType: file.mimetype,
+          uploadedBy: req.user._id,
+          uploadedAt: new Date(),
+          verified: false,
+        });
+      });
+    }
+
+    /* ── Create bidder ── */
+    const bidder = await Bidder.create({
+      companyName,
+      registrationNumber,
+      taxId,
+      type,
+      contactInfo,
+      primaryContact,
+      certifications: formattedCertifications,
+      financialInfo,
+      categories: formattedCategories,
+      documents: uploadedDocs,           
+      registeredBy: req.user._id,
+      registrationDate: new Date(),
+      status: 'PENDING_VERIFICATION',
+    });
+
+    res.status(201).json({
+      success: true,
+      data: bidder,
+      documentCount: uploadedDocs.length,
+      message: 'Bidder registered successfully. Pending verification.',
+    });
+  } catch (error) {
+    console.error('Register bidder error:', error);
+
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({ success: false, message: messages.join(', ') });
+    }
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: 'Duplicate entry found' });
+    }
+    res.status(500).json({ success: false, message: 'Failed to register bidder' });
+  }
+};
 
 // Get all bidders
 

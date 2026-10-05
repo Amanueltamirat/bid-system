@@ -137,10 +137,48 @@ selfRegistered: { type: Boolean, default: false },
   },
   lastActivityDate: Date,
   documents: [{
-    name: String,
-    type: String,
-    url: String,
-    uploadedAt: Date
+    _id:{
+      type:mongoose.Schema.Types.ObjectId, auto: true
+    },
+    type: {
+      type: String,
+      enum: [ 'BUSINESS_LICENSE', 'ISO_CERT', 'FDA_REG', 'CE_MARK', 'COA',
+           'COO', 'STERILIZATION', 'QUALITY_MANUAL', 'TAX_CERT',
+           'BANK_STATEMENT', 'OTHER'],
+      default: 'OTHER'
+    },
+    name: {
+      type:String, 
+      required:true
+    },
+    description:String,
+    fileUrl:{
+      type:String,
+      required:true
+    },
+    publicId: String,
+    fileSize:Number,
+    mimeType:String,
+    uploadedBy:{
+      type:mongoose.Schema.Types.ObjectId, ref:'User'
+    },
+    uploadedAt: {
+      type:Date,
+      default:Date.now
+    },
+    isPublic:{
+      type:Boolean,
+      default:false
+    },
+    verified:{
+      type:Boolean,
+      default:false
+    },
+    verifiedBy:{
+      type:mongoose.Schema.Types.ObjectId, ref:'User'
+    },
+    verifiedAt:Date,
+    notes:String
   }],
   notes: String,
   rating: {

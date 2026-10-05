@@ -1,7 +1,7 @@
 import express from 'express';
 import { protect } from '../middleware/auth.middleware.js';
 import { uploadBidDoc } from '../config/cloudinary.js';
-import { getMyBid, getMyBids, submitBid, submitBidWithDocuments } from '../controllers/bid.controller.js';
+import { getMyBid, getMyBids, getMyWonBids, submitBid, submitBidWithDocuments } from '../controllers/bid.controller.js';
 import Bid from '../models/Bid.js';
 import Tender from '../models/Tender.js';
 import Document from '../models/Document.js';
@@ -439,31 +439,7 @@ router.get('/my-bids', protect, getMyBids);
 
 
 // GET /api/bids/my-won-bids - Get tenders won by current bidder
-router.get('/my-won-bids', protect, async (req, res) => {
-  try {
-    const bidder = await Bidder.findOne({ 
-      $or: [
-        { 'primaryContact.email': req.user.email },
-        { registeredBy: req.user._id }
-      ]
-    });
-
-    if (!bidder) {
-      return res.json({ success: true, data: [] });
-    }
-
-    const wonBids = await Bid.find({ 
-      bidder: bidder._id, 
-      status: 'AWARDED' 
-    })
-      .populate('tender', 'tenderNumber title department awardDetails')
-      .select('bidNumber totalBidValue lineItems status tender createdAt');
-
-    res.json({ success: true, data: wonBids });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
+router.get('/my-won-bids', protect, getMyWonBids);
 
 // ============================================
 // Helper Functions

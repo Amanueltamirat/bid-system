@@ -158,12 +158,14 @@ const Login = () => {
                 </label>
               </div>
 
-              <div className="text-sm">
-                <a href="/forgot-password" className="font-medium text-blue-600 hover:text-blue-500">
-                  Forgot password?
-                </a>
-              </div>
+              <div className="flex justify-end">
+              <Link to="/forgot-password" className="text-xs text-blue-600 hover:underline">
+                Forgot password?
+              </Link>
             </div>
+            </div>
+
+            
 
             <div>
               <button
@@ -196,7 +198,7 @@ const Login = () => {
             </div>
           </div>
 
-          {/* MFA Notice */}
+         
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500">
               Multi-factor authentication required for first-time login.

@@ -79,8 +79,18 @@ const userSchema = new mongoose.Schema({
   passwordChangedAt: {
     type: Date
   },
-  passwordResetToken: String,
-  passwordResetExpires: Date,
+  passwordResetToken: {
+    type:String,
+    select:false
+  },
+  passwordResetExpires: {
+    type:Date, 
+    select:false
+  },
+  passwordResetUsed:{
+    type:Boolean,
+    default:false
+  },
   refreshToken: String,
   mfaEnabled: {
     type: Boolean,
@@ -127,6 +137,7 @@ const userSchema = new mongoose.Schema({
   approvedAt:{
     type:Date
   },
+  
 }, {
   timestamps: true,
   toJSON: { virtuals: true },

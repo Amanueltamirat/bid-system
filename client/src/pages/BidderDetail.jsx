@@ -30,6 +30,7 @@ import { format } from 'date-fns';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { API_URL } from '../contexts/AuthContext';
+import AdminDocumentManager from '../components/AdminDocumentManager';
 
 const BidderDetail = () => {
   const { id } = useParams();
@@ -223,7 +224,7 @@ const BidderDetail = () => {
         {/* Tabs */}
         <Tab.Group selectedIndex={selectedTab} onChange={setSelectedTab}>
           <Tab.List className="flex space-x-1 rounded-xl bg-white p-1 shadow-sm mb-6">
-            {['Overview', 'Contact', 'Certifications', 'Performance', 'Audit'].map((tab) => (
+            {['Overview', 'Contact', 'Certifications','Documents', 'Performance', 'Audit'].map((tab) => (
               <Tab key={tab} className={({ selected }) =>
                 `w-full rounded-lg py-2.5 text-sm font-medium ${selected ? 'bg-blue-600 text-white shadow' : 'text-gray-700 hover:bg-gray-100'}`
               }>{tab}</Tab>
@@ -302,6 +303,21 @@ const BidderDetail = () => {
                 )}
               </div>
             </Tab.Panel>
+
+              <Tab.Panel>
+                <div className="bg-white rounded-xl shadow-sm p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold">Uploaded Documents</h3>
+                      <p className="text-sm text-gray-500">
+                        Verify documents submitted by this bidder
+                      </p>
+                    </div>
+                  </div>
+
+                  <AdminDocumentManager bidderId={id} />
+                </div>
+              </Tab.Panel>
 
             <Tab.Panel>
               <div className="bg-white rounded-xl shadow-sm p-6">

@@ -40,6 +40,10 @@ const MasterItems = lazy(() => import('./pages/MasterItems'));
 const SelectTenderItems = lazy(() => import('./pages/SelectTenderItems'));
 const Winners = lazy(() => import('./pages/Winners'));
 const BidderEdit = lazy(() => import('./pages/BidderEdit'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword  = lazy(() => import('./pages/ResetPassword'));
+const BidderDocuments = lazy(() => import('./pages/BidderDocuments'));
+
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -90,7 +94,10 @@ function App() {
             <Route path="/unauthorized" element={<Suspense fallback={<SuspenseFallback />}><Unauthorized /></Suspense>} />
             <Route path="/shared-report/:shareId" element={<Suspense fallback={<SuspenseFallback />}><SharedReport /></Suspense>} />
 
-            {/* Protected Layout - single auth wrapper for all dashboard pages */}
+            <Route path="/forgot-password" element={<Suspense fallback={<SuspenseFallback />}><ForgotPassword /></Suspense>} />
+
+            <Route path="/reset-password/:token" element={<Suspense fallback={<SuspenseFallback />}><ResetPassword /></Suspense>} />
+
             <Route element={<ProtectedLayout />}>
               <Route element={<DashboardLayout />}>
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -128,6 +135,16 @@ function App() {
                 } />
                 <Route path="/tenders/:id/winners" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Winners /></ErrorBoundary></Suspense>} />
 
+                <Route
+                  path="/my-documents"
+                  element={
+                    <ProtectedRoute allowedRoles={['BIDDER']}>
+                      <Suspense fallback={<SuspenseFallback />}>
+                        <ErrorBoundary><BidderDocuments /></ErrorBoundary>
+                      </Suspense>
+                    </ProtectedRoute>
+                  }
+                />
                 {/* Comparison & Evaluation */}
                 <Route path="/compare-tenders" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><CompareTenders /></ErrorBoundary></Suspense>} />
                 <Route path="/evaluation" element={<Suspense fallback={<SuspenseFallback />}><ErrorBoundary><Evaluation /></ErrorBoundary></Suspense>} />
