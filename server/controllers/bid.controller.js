@@ -7,6 +7,7 @@ import Document from '../models/Document.js';
 import mongoose from 'mongoose';
 import EvaluationService from '../services/evaluation.service.js';
 import { blockBidders, isBidder, getLinkedBidder } from '../middleware/role.middleware.js'; 
+import { emitToStaff, emitToUser } from '../config/socket.js';
 // Get comparison matrix for all bid in a tender
 
 export const getComparisionMatrix = async(req, res, next) =>{
@@ -637,6 +638,32 @@ const simplifiedLineItems = lineItems.map(item => {
     });
 
     await bid.save();
+    try {
+      const payload = {
+        id: bid._id,
+        type: 'BID_SUBMITTED',
+        title: '📋 New bid received',
+        message: `${bidder.companyName} submitted a bid for ${tender.title}`,
+        amount: bid.totalBidValue,
+        tenderId: tender._id,
+        tenderNumber: tender.tenderNumber,
+        timestamp: new Date().toISOString(),
+        priority: 'normal',
+      };
+
+  // Notify all staff
+      emitToStaff('notification', payload);
+
+      // Confirm to bidder (different view)
+      emitToUser(req.user._id, 'notification', {
+        ...payload,
+        title: '✅ Bid confirmed',
+        message: `Your bid of $${bid.totalBidValue.toLocaleString()} was received`,
+        priority: 'success',
+      });
+    } catch (err) {
+      console.error('Socket emit failed:', err.message);
+    }
     console.log('✅ Bid saved:', bid.bidNumber);
 
     // Update tender statistics

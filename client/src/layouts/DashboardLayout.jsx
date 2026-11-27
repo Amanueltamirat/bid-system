@@ -18,9 +18,16 @@ import {
   MagnifyingGlassIcon,
   ClipboardDocumentListIcon,
   ChevronDownIcon,
-  ChevronRightIcon
+  ChevronRightIcon,
+  CheckCircleIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { useQuery } from 'react-query';
+import { useSocket } from '../contexts/SocketContext';
+import {  useRef, useEffect } from 'react';
+import axios from 'axios';
+import { AnimatePresence, motion } from 'framer-motion';
+
 
 const DashboardLayout = () => {
   const { user, logout, isAdmin, isProcurementOfficer, isCommitteeMember, isDepartmentHead, isCFO,isBidder } = useAuth();
@@ -190,7 +197,7 @@ const { data: pendingCount } = useQuery(
             </div>
             <div className="flex items-center space-x-3">
               <button className="relative p-2 rounded-lg hover:bg-gray-100 cursor-pointer">
-                <BellIcon className="h-5 w-5 text-gray-600" />
+                <NotificationBell/>
               </button>
               <button onClick={handleLogout} className="p-2 rounded-lg hover:bg-gray-100 cursor-pointer">
                 <ArrowRightOnRectangleIcon className="h-5 w-5 text-gray-600" />
@@ -207,5 +214,119 @@ const { data: pendingCount } = useQuery(
     </div>
   );
 };
+
+
+
+
+export const NotificationBell = () => {
+  const { notifications, markAllRead, clearNotifications, connected } = useSocket();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  const unread = notifications.filter((n) => !n.read).length;
+
+  /* Close on outside click */
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  // const getIcon = (priority) => {
+  //   if (priority === 'success') return <CheckCircleIcon className="h-5 w-5 text-green-500" />;
+  //   if (priority === 'warning') return <ExclamationTriangleIcon className="h-5 w-5 text-yellow-500" />;
+  //   return <BellIcon className="h-5 w-5 text-blue-500" />;
+  // };
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => {
+          setOpen(!open);
+          if (!open) markAllRead();
+        }}
+        className="relative p-2 rounded-lg hover:bg-gray-100"
+      >
+        <BellIcon className="h-5 w-5 text-gray-600" />
+        {unread > 0 && (
+          <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full animate-pulse" />
+        )}
+        {/* Live indicator */}
+        <span
+          className={`absolute top-1 right-2 h-1.5 w-1.5 rounded-full ${
+            connected && notifications.length > 0 ? 'bg-red-500' : ''
+          }`}
+          title={connected ? 'Live' : 'Offline'}
+        />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            className="absolute right-0 mt-2 w-96 bg-white border shadow-2xl rounded-xl overflow-hidden z-50"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
+              <div>
+                <p className="font-semibold text-gray-900">Notifications</p>
+                <p className="text-xs text-gray-500">
+                  {/* {connected ? '🟢 Live' : '⚪ Offline'} · */}
+                   {notifications.length} total
+                </p>
+              </div>
+              {notifications.length > 0 && (
+                <button
+                  onClick={clearNotifications}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+
+            {/* Body */}
+            <div className="max-h-96 overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="p-8 text-center">
+                  <BellIcon className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500">No notifications yet</p>
+                </div>
+              ) : (
+                notifications.map((n, i) => (
+                  <motion.div
+                    key={`${n.id}-${i}`}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className={`flex items-start px-4 py-3 border-b hover:bg-gray-50 ${
+                      !n.read ? 'bg-blue-50/50' : ''
+                    }`}
+                  >
+                    {/* <div className="shrink-0 mt-0.5">{getIcon(n.priority)}</div> */}
+                    <div className="ml-3 flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900">
+                        {n.title}
+                      </p>
+                      <p className="text-xs text-gray-600 mt-0.5">
+                        {n.message}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {new Date(n.timestamp).toLocaleTimeString()}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export default DashboardLayout;

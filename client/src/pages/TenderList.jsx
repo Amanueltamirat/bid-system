@@ -412,7 +412,8 @@ const tabs = isBidder ? bidderTabs : innerTabs;
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                 }`}
               >
-                {tab.icon} {tab.label}
+                {/* {tab.icon}  */}
+                {tab.label}
               </button>
             ))}
           </div>

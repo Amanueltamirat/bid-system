@@ -93,7 +93,7 @@ const CompareTenders = () => {
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              🔍 Pending Comparison
+               Pending Comparison
             </button>
             <button
               onClick={() => setActiveTab('awarded')}
@@ -103,7 +103,7 @@ const CompareTenders = () => {
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              🏆 Awarded Tenders
+               Awarded Tenders
             </button>
           </div>
         </div>

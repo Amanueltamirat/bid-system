@@ -29,7 +29,8 @@ import masterItemRoutes from './routes/masterItem.routes.js';
 import erpRoutes from './routes/erp.routes.js';
 
 
-
+import { createServer } from 'http';
+import { initializeSocket } from './config/socket.js';
 const app = express();
 
 // Create logs directory if it doesn't exist
@@ -131,13 +132,22 @@ app.use((err, req, res, next) => {
 // Connect to MongoDB and start server
 const PORT = process.env.PORT || 5000;
 
+const httpServer = createServer(app);
+
+
+initializeSocket(httpServer);
+
+// Change from app.listen to httpServer.listen
+
+
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
     console.log('📦 MongoDB Connected');
-    app.listen(PORT, () => {
-      console.log(`🏥 Server running on port ${PORT}`);
-      console.log(`📡 http://localhost:${PORT}/api/health`);
-    });
+    
+  httpServer.listen(PORT, () => {
+  console.log(`🏥 Server running on port ${PORT}`);
+  console.log(`🔌 WebSocket ready`);
+});
   })
   .catch(err => {
     console.error('❌ MongoDB connection error:', err.message);

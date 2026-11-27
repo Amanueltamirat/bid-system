@@ -12,6 +12,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 import AuthLayout from './layouts/AuthLayout';
 import BidderSignup from './pages/BidderSignup';
 import BidderApprovals from './pages/BidderApprovals';
+import { SocketProvider } from './contexts/SocketContext';
 
 // Lazy pages
 const Login = lazy(() => import('./pages/Login'));
@@ -78,6 +79,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <SocketProvider>
         <Router>
           <Toaster
             position="top-right"
@@ -233,6 +235,7 @@ function App() {
         />
           </Routes>
         </Router>
+        </SocketProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

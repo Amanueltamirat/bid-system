@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import EvaluationService from '../services/evaluation.service.js';
 import AutoAwardService from '../services/autoAward.service.js';
 import notificationService from '../services/notification.service.js';
-
+import { emitToBidders } from '../config/socket.js';
 
 
 // POST /api/tenders
@@ -152,19 +152,35 @@ export const publishTender = async (req, res) => {
     tender.timeline.publishedDate = new Date();
     await tender.save();
 
-    // ✅ Try to send notifications, but don't fail if it doesn't work
-    let notificationResult = { notified: 0, message: 'Notifications not sent' };
-    
     try {
-      const result = await notificationService.notifyBiddersNewTender(id);
-      if (result) {
-        notificationResult = result;
-      }
-      console.log('📧 Notification result:', notificationResult);
-    } catch (notifError) {
-      console.error('⚠️ Notification failed (tender still published):', notifError.message);
-      // Don't fail the publish - just log the error
+      emitToBidders('notification', {
+        id: tender._id,
+        type: 'TENDER_PUBLISHED',
+        title: '📢 New tender available',
+        message: `${tender.title} (${tender.department})`,
+        tenderId: tender._id,
+        tenderNumber: tender.tenderNumber,
+        deadline: tender.timeline.submissionDeadline,
+        timestamp: new Date().toISOString(),
+        priority: 'info',
+      });
+    } catch (err) {
+      console.error('Socket emit failed:', err.message);
     }
+
+    // ✅ Try to send notifications, but don't fail if it doesn't work
+    // let notificationResult = { notified: 0, message: 'Notifications not sent' };
+    
+    // try {
+    //   const result = await notificationService.notifyBiddersNewTender(id);
+    //   if (result) {
+    //     notificationResult = result;
+    //   }
+    //   console.log('📧 Notification result:', notificationResult);
+    // } catch (notifError) {
+    //   console.error('⚠️ Notification failed (tender still published):', notifError.message);
+    //   // Don't fail the publish - just log the error
+    // }
 
     res.json({
       success: true,
@@ -392,6 +408,30 @@ export const awardTender = async (req, res) => {
       totalValue: tender.awardDetails.totalAwardValue
     });
 
+        for (const award of tender.awardDetails.awardedBids) {
+        const bid = await Bid.findById(award.bid).populate('bidder');
+        if (bid?.bidder?.user) {
+          emitToUser(bid.bidder.user, 'notification', {
+            id: award.bid,
+            type: 'BID_AWARDED',
+            title: '🏆 Your bid was awarded!',
+            message: `${tender.title} — $${award.awardValue.toLocaleString()}`,
+            tenderId: tender._id,
+            amount: award.awardValue,
+            timestamp: new Date().toISOString(),
+            priority: 'success',
+          });
+        }
+      }
+
+    emitToStaff('notification', {
+      type: 'TENDER_AWARDED',
+      title: '✅ Tender awarded',
+      message: `${tender.tenderNumber} awarded to ${tender.awardDetails.awardedBids.length} bidder(s)`,
+      tenderId: tender._id,
+      timestamp: new Date().toISOString(),
+      priority: 'success',
+    });
     res.json({
       success: true,
       message: 'Tender awarded successfully',

@@ -1,6 +1,7 @@
 console.log('🚀 Loading bidderDocument.controller');
 import Bidder from '../models/Bidder.js';
 import { deleteFromCloudinary } from '../config/cloudinary.js';
+import { emitToUser } from '../config/socket.js';
 console.log('✅ bidderDocument.controller loaded, deleteFromCloudinary =', typeof deleteFromCloudinary);
 /* ── Helper ── */
 async function getOwnBidder(req) {
@@ -153,6 +154,16 @@ export const verifyBidderDocument = async (req, res) => {
     doc.notes = req.body.notes || '';
 
     await bidder.save();
+    if (bidder.user) {
+      emitToUser(bidder.user, 'notification', {
+        type: 'DOCUMENT_VERIFIED',
+        title: '✅ Document verified',
+        message: `${req.body.verified ? 'Verified' : 'Unverified'}: ${doc.name}`,
+        bidderId: bidder._id,
+        timestamp: new Date().toISOString(),
+        priority: req.body.verified ? 'success' : 'warning',
+      });
+    }
     res.json({ success: true, data: doc });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

@@ -2,6 +2,7 @@ import Tender from '../models/Tender.js';
 import User from '../models/User.js';
 import Bid from '../models/Bid.js';
 import mongoose from 'mongoose';
+import { emitToCommittee, emitToStaff } from '../config/socket.js';
 
 // ============================================
 // GET /api/tenders/:id/committee
@@ -247,6 +248,22 @@ export const castVote = async (req, res) => {
 
     await tender.save();
 
+    emitToStaff('notification', {
+      type: 'COMMITTEE_VOTE',
+      title: '🗳️ New vote cast',
+      message: `${req.user.fullName} ${vote.toLowerCase()}d the tender`,
+      tenderId: tender._id,
+      timestamp: new Date().toISOString(),
+      priority: 'info',
+    });
+
+    emitToCommittee('vote:update', {
+      tenderId: tender._id,
+      approved: tender.committeeMembers.filter(m => m.vote === 'APPROVE').length,
+      rejected: tender.committeeMembers.filter(m => m.vote === 'REJECT').length,
+      total: tender.committeeMembers.length,
+      voted: tender.committeeMembers.filter(m => m.hasVoted).length,
+    });
     // compute weighted stats
     const totalMembers = tender.committeeMembers.length;
     const votedMembers = tender.committeeMembers.filter((m) => m.hasVoted).length;
