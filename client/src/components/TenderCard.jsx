@@ -1,392 +1,169 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useMutation, useQueryClient } from 'react-query';
-import axios from 'axios';
-import toast from 'react-hot-toast';
+import { format } from 'date-fns';
 import {
-  DocumentTextIcon,
-  CalendarIcon,
-  BuildingOfficeIcon,
-  CurrencyDollarIcon,
-  ClockIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  PlayIcon,
-  PauseIcon,
-  ChevronRightIcon,
-  UsersIcon,
-  ChartBarIcon,
-  PencilIcon,
-  TrashIcon
+  DocumentTextIcon, CalendarIcon, BuildingOfficeIcon,
+  CheckCircleIcon, ClockIcon, XCircleIcon, TrophyIcon,
+  PlayIcon, EyeIcon
 } from '@heroicons/react/24/outline';
-import { API_URL, useAuth } from '../contexts/AuthContext';
 
-const TenderCard = ({ tender, onClick, showActions = true, onDelete }) => {
-  const queryClient = useQueryClient();
-
-  const { user, loading, isAuthenticated } = useAuth();
-  
-  // Get user role from localStorage
-  // const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isAdmin = user.role === 'admin' || user.role === 'ADMIN';
-  
-  // Delete mutation
-const deleteMutation = useMutation(
-  async () => {
-    const token = localStorage.getItem('token');
-    const response = await axios.delete(`${API_URL}/api/tenders/${tender._id}`, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-    return response.data;
-  },
-  {
-    onSuccess: () => {
-      toast.success('Tender deleted successfully');
-      queryClient.invalidateQueries('tenders');
-      if (onDelete) onDelete(tender._id);
-    },
-    onError: (error) => {
-      // Show detailed error message
-      console.error('Delete error details:', error.response);
-      const errorMessage = error.response?.data?.error || 
-                          error.response?.data?.message || 
-                          'Failed to delete tender';
-      toast.error(errorMessage);
-    }
-  }
-);
-const handleDelete = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    if (window.confirm(`Are you sure you want to delete "${tender.title}"? This action cannot be undone.`)) {
-      deleteMutation.mutate();
-    }
-  };
-
-  const getStatusConfig = (status) => {
-    const configs = {
-      DRAFT: {
-        label: 'Draft',
-        color: 'gray',
-        bg: 'bg-gray-100',
-        text: 'text-gray-800',
-        icon: DocumentTextIcon
-      },
-      PUBLISHED: {
-        label: 'Active',
-        color: 'blue',
-        bg: 'bg-blue-100',
-        text: 'text-blue-800',
-        icon: PlayIcon
-      },
-      UNDER_EVALUATION: {
-        label: 'Under Evaluation',
-        color: 'yellow',
-        bg: 'bg-yellow-100',
-        text: 'text-yellow-800',
-        icon: ClockIcon
-      },
-      AWARDED: {
-        label: 'Awarded',
-        color: 'green',
-        bg: 'bg-green-100',
-        text: 'text-green-800',
-        icon: CheckCircleIcon
-      },
-      COMPLETED: {
-        label: 'Completed',
-        color: 'purple',
-        bg: 'bg-purple-100',
-        text: 'text-purple-800',
-        icon: CheckCircleIcon
-      },
-      CANCELLED: {
-        label: 'Cancelled',
-        color: 'red',
-        bg: 'bg-red-100',
-        text: 'text-red-800',
-        icon: XCircleIcon
-      },
-      SUSPENDED: {
-        label: 'Suspended',
-        color: 'orange',
-        bg: 'bg-orange-100',
-        text: 'text-orange-800',
-        icon: PauseIcon
-      }
+const TenderCard = ({ tender }) => {
+  const getStatusBadge = (status) => {
+    const badges = {
+      DRAFT: { label: 'Draft', bg: 'bg-slate-100', text: 'text-slate-700', ring: 'ring-slate-500/20', icon: DocumentTextIcon },
+      PUBLISHED: { label: 'Active', bg: 'bg-blue-50', text: 'text-blue-700', ring: 'ring-blue-500/20', icon: PlayIcon },
+      UNDER_EVALUATION: { label: 'Evaluating', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-500/20', icon: ClockIcon },
+      AWARDED: { label: 'Awarded', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-500/20', icon: TrophyIcon },
+      COMPLETED: { label: 'Completed', bg: 'bg-purple-50', text: 'text-purple-700', ring: 'ring-purple-500/20', icon: CheckCircleIcon },
+      CANCELLED: { label: 'Cancelled', bg: 'bg-red-50', text: 'text-red-700', ring: 'ring-red-500/20', icon: XCircleIcon }
     };
-    return configs[status] || configs.DRAFT;
+    return badges[status] || badges.DRAFT;
   };
 
-  const statusConfig = getStatusConfig(tender.status);
-  const StatusIcon = statusConfig.icon;
+  const statusBadge = getStatusBadge(tender.status);
+  const StatusIcon = statusBadge.icon;
+  const isAwarded = tender.status === 'AWARDED' || tender.status === 'COMPLETED';
+  const isCancelled = tender.status === 'CANCELLED';
+  const isActive = !isAwarded && !isCancelled;
+  const isDraft = tender.status === 'DRAFT';
 
   const getDaysRemaining = () => {
     if (!tender.timeline?.submissionDeadline) return null;
     const days = Math.ceil((new Date(tender.timeline.submissionDeadline) - new Date()) / (1000 * 60 * 60 * 24));
-    if (days < 0) return 'Closed';
-    if (days === 0) return 'Closes today';
-    return `${days} day${days !== 1 ? 's' : ''} left`;
+    if (days < 0) return { text: 'Closed', urgent: false };
+    if (days === 0) return { text: 'Closes today', urgent: true };
+    return { text: `${days} day${days !== 1 ? 's' : ''} left`, urgent: days <= 3 };
   };
 
-  const daysRemaining = getDaysRemaining();
-  const isUrgent = daysRemaining && typeof daysRemaining === 'string' && daysRemaining.includes('day') && parseInt(daysRemaining) <= 3;
-
-  
-
-  const handleEdit = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    window.location.href = `/tenders/${tender._id}/edit`;
-  };
+  const daysInfo = getDaysRemaining();
 
   return (
     <motion.div
-      whileHover={{ y: -4, boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)' }}
-      className="group bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:border-gray-300 transition-all relative"
+      whileHover={{ y: -4, boxShadow: '0 12px 30px -10px rgba(0,0,0,0.08)' }}
+      className="group relative bg-white rounded-2xl border border-slate-200/60 overflow-hidden hover:border-slate-300 transition-all duration-300 flex flex-col h-full shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)]"
     >
-      {/* Edit/Delete Actions - Only show for admin users */}
-      {isAdmin && (
-        <div className="absolute top-3 right-3 z-10 flex space-x-1">
-          <Link
-            to={`/tenders/${tender._id}/edit`}
-            onClick={(e) => e.stopPropagation()}
-            className="p-1.5 bg-white rounded-lg shadow-sm border border-gray-200 hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors"
-            title="Edit tender"
-          >
-            <PencilIcon className="h-4 w-4" />
-          </Link>
-          
-          <button
-            onClick={handleDelete}
-            disabled={deleteMutation.isLoading}
-            className="p-1.5 bg-white rounded-lg shadow-sm border border-gray-200 hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50"
-            title="Delete tender"
-          >
-            <TrashIcon className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      <Link to={`/tenders/${tender._id}`} onClick={onClick}>
-        {/* Header */}
-        <div className="p-5 border-b border-gray-100">
-          <div className="flex items-start justify-between mb-3">
-            <div className={`flex-1 ${isAdmin ? 'pr-16' : ''}`}>
-              <h3 className="font-semibold text-gray-900 mb-1 line-clamp-2">
+      <Link to={`/tenders/${tender._id}`} className="flex flex-col h-full flex-1">
+        {/* Card Header */}
+        <div className="p-4 md:p-6 pb-3 md:pb-4 flex-1">
+          <div className="flex items-start justify-between mb-2 md:mb-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ring-1 ring-inset ${statusBadge.bg} ${statusBadge.text} ${statusBadge.ring}`}>
+                  <StatusIcon className="h-3.5 w-3.5 mr-1.5" />
+                  {daysInfo?.text === 'Closed' ? 'Closed' : statusBadge.label}
+                </span>
+              </div>
+              <h3 className="font-bold text-base md:text-lg text-slate-800 leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors">
                 {tender.title}
               </h3>
-              <p className="text-xs text-gray-500 font-mono">
+              <p className="text-[11px] md:text-xs font-mono text-slate-400 mt-1">
                 {tender.tenderNumber}
               </p>
             </div>
-            {/* { isAdmin && <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}>
-              <StatusIcon className="h-3 w-3 mr-1" />
-              {statusConfig.label}
-            </span>} */}
           </div>
 
-          <p className="text-sm text-gray-600 line-clamp-2 mb-3">
-            {tender.description || 'No description provided.'}
-          </p>
+          {tender.description && (
+            <p className="text-sm text-slate-500 line-clamp-2 mb-3 md:mb-4 leading-relaxed">
+              {tender.description}
+            </p>
+          )}
 
-          <div className="flex items-center text-sm text-gray-500">
-            <BuildingOfficeIcon className="h-4 w-4 mr-1" />
-            <span>{tender.department}</span>
-            <span className="mx-2">•</span>
-            <DocumentTextIcon className="h-4 w-4 mr-1" />
+          <div className="flex flex-wrap items-center text-xs font-medium text-slate-500">
+            <BuildingOfficeIcon className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
+            <span className="truncate max-w-[120px] md:max-w-none">{tender.department}</span>
+            <span className="mx-2 text-slate-300">•</span>
+            <DocumentTextIcon className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
             <span>{tender.items?.length || 0} items</span>
           </div>
         </div>
 
-        {/* Details */}
-        <div className="px-5 py-4 bg-gray-50">
-          <div className="grid grid-cols-2 gap-4 mb-3">
+        {/* Card Footer Details */}
+        <div className="px-4 md:px-6 py-4 bg-slate-50/50 border-t border-slate-100">
+          <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
-              <p className="text-xs text-gray-500 mb-1">Estimated Value</p>
-              <p className="text-lg font-semibold text-gray-900">
+              <p className="text-[10px] md:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Estimated Value</p>
+              <p className="text-base md:text-lg font-bold text-slate-800">
                 ${tender.totalEstimatedValue?.toLocaleString() || '0'}
               </p>
             </div>
             <div>
-              <p className="text-xs text-gray-500 mb-1">Bids Received</p>
-              <p className="text-lg font-semibold text-gray-900">
-                {tender.bidCount || 0}
+              <p className="text-[10px] md:text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                {isAwarded ? 'Award Value' : isDraft ? 'Status' : 'Bids Received'}
+              </p>
+              <p className={`text-base md:text-lg font-bold ${isAwarded ? 'text-emerald-600' : 'text-slate-800'}`}>
+                {isAwarded ? (
+                  <span>${tender.awardDetails?.totalAwardValue?.toLocaleString() || 'N/A'}</span>
+                ) : isDraft ? (
+                  <span className="text-slate-400">Draft</span>
+                ) : (
+                  tender.bidCount || 0
+                )}
               </p>
             </div>
           </div>
 
-          {/* Progress Bar */}
+          {/* Evaluation Progress Bar */}
           {tender.status === 'UNDER_EVALUATION' && (
-            <div className="mb-3">
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-gray-500">Evaluation Progress</span>
-                <span className="font-medium">{tender.evaluationProgress || 0}%</span>
+            <div className="mb-4">
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-medium text-slate-500">Evaluation Progress</span>
+                <span className="font-bold text-amber-600">{tender.evaluationProgress || 0}%</span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-1.5">
-                <div
-                  className="bg-blue-600 h-1.5 rounded-full transition-all"
-                  style={{ width: `${tender.evaluationProgress || 0}%` }}
+              <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${tender.evaluationProgress || 0}%` }}
+                  className="bg-gradient-to-r from-amber-400 to-amber-500 h-1.5 rounded-full"
                 />
               </div>
             </div>
           )}
 
-          {/* Footer */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center text-xs">
-              <CalendarIcon className="h-3.5 w-3.5 mr-1 text-gray-400" />
-              <span className={`${isUrgent ? 'text-orange-600 font-medium' : 'text-gray-500'}`}>
-                {daysRemaining || 'No deadline'}
-              </span>
-            </div>
-
-            {tender.committeeMembers && (
-              <div className="flex items-center text-xs text-gray-500">
-                <UsersIcon className="h-3.5 w-3.5 mr-1" />
-                <span>{tender.committeeMembers.length}</span>
+          {/* Footer Info */}
+          <div className="flex flex-wrap items-center justify-between pt-3 border-t border-slate-200/60 gap-2">
+            {isActive && daysInfo && (
+              <div className={`flex items-center text-[10px] md:text-xs font-semibold px-2 py-1 rounded-md ${daysInfo.urgent ? 'bg-orange-100 text-orange-700' : 'text-slate-500'}`}>
+                <CalendarIcon className="h-3.5 w-3.5 mr-1.5" />
+                <span>{daysInfo.text}</span>
               </div>
             )}
-
-            <ChevronRightIcon className="h-4 w-4 text-gray-400" />
-          </div>
-        </div>
-      </Link>
-
-      {/* Quick Actions */}
-      {showActions && tender.status === 'PUBLISHED' && (
-        <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-end space-x-2">
-          <button
-            onClick={() => {/* Handle quick view */}}
-            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-          >
-            Quick View
-          </button>
-        </div>
-      )}
-    </motion.div>
-  );
-};
-
-// Compact tender card for list views with edit/delete (admin only)
-export const TenderListItem = ({ tender, onDelete }) => {
-  const queryClient = useQueryClient();
-  
-  // Get user role from localStorage
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isAdmin = user.role === 'admin' || user.role === 'ADMIN';
-  
-  const deleteMutation = useMutation(
-    async () => {
-      const token = localStorage.getItem('token');
-      const response = await axios.delete(`${API_URL}/api/tenders/${tender._id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-      return response.data;
-    },
-    {
-      onSuccess: () => {
-        toast.success('Tender deleted successfully');
-        queryClient.invalidateQueries('tenders');
-        if (onDelete) onDelete(tender._id);
-      },
-      onError: (error) => {
-        toast.error(error.response?.data?.error || 'Failed to delete tender');
-      }
-    }
-  );
-
-  const statusConfig = {
-    DRAFT: 'bg-gray-100 text-gray-800',
-    PUBLISHED: 'bg-blue-100 text-blue-800',
-    UNDER_EVALUATION: 'bg-yellow-100 text-yellow-800',
-    AWARDED: 'bg-green-100 text-green-800',
-    COMPLETED: 'bg-purple-100 text-purple-800',
-    CANCELLED: 'bg-red-100 text-red-800'
-  };
-
-  const handleDelete = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (window.confirm(`Are you sure you want to delete "${tender.title}"?`)) {
-      deleteMutation.mutate();
-    }
-  };
-
-  const handleEdit = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    window.location.href = `/tenders/${tender._id}/edit`;
-  };
-
-  return (
-    <div className="relative group">
-      <Link
-        to={`/tenders/${tender._id}`}
-        className="block bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow"
-      >
-        
-        <div className="flex items-center justify-between">
-          <div className="flex-1">
-            <div className="flex items-center space-x-3 mb-2">
-              <h4 className="font-medium text-gray-900">{tender.title}</h4>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusConfig[tender.status]}`}>
-                {tender.status.replace('_', ' ')}
+            {isDraft && (
+              <span className="text-xs font-medium text-slate-500 flex items-center">
+                <ClockIcon className="h-3.5 w-3.5 mr-1.5" /> Not published
               </span>
-            </div>
+            )}
+            {isAwarded && (
+              <span className="text-[10px] md:text-xs font-semibold text-emerald-600 flex items-center bg-emerald-50 px-2 py-1 rounded-md ring-1 ring-emerald-500/20">
+                <TrophyIcon className="h-3.5 w-3.5 mr-1.5" /> Awarded
+              </span>
+            )}
+            {isCancelled && (
+              <span className="text-[10px] md:text-xs font-semibold text-red-600 flex items-center bg-red-50 px-2 py-1 rounded-md ring-1 ring-red-500/20">
+                <XCircleIcon className="h-3.5 w-3.5 mr-1.5" /> Cancelled
+              </span>
+            )}
             
-            <div className="grid grid-cols-4 gap-4 text-sm">
-              <div>
-                <span className="text-gray-500">Number:</span>
-                <span className="ml-2 font-mono">{tender.tenderNumber}</span>
-              </div>
-              <div>
-                <span className="text-gray-500">Department:</span>
-                <span className="ml-2">{tender.department}</span>
-              </div>
-              <div>
-                <span className="text-gray-500">Items:</span>
-                <span className="ml-2">{tender.items?.length || 0}</span>
-              </div>
-              <div>
-                <span className="text-gray-500">Value:</span>
-                <span className="ml-2 font-medium">${tender.totalEstimatedValue?.toLocaleString()}</span>
-              </div>
+            <div className="flex items-center space-x-2 ml-auto">
+              {isAwarded && (
+                <Link
+                  to={`/tenders/${tender._id}/winners`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-[10px] md:text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center bg-white border border-emerald-200 px-2.5 py-1.5 rounded-lg shadow-sm transition-colors"
+                >
+                  <EyeIcon className="h-3.5 w-3.5 mr-1" /> Winners
+                </Link>
+              )}
+              {isActive && (
+                <div className="text-[10px] md:text-xs font-semibold text-blue-600 flex items-center bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg shadow-sm group-hover:border-blue-300 group-hover:text-blue-700 transition-colors">
+                  <EyeIcon className="h-3.5 w-3.5 mr-1" /> View
+                </div>
+              )}
             </div>
           </div>
-          
-          {/* Action buttons - Only show for admin users */}
-          {isAdmin && (
-            <div className="flex items-center space-x-2 ml-4">
-              <Link
-                to={`/tenders/${tender._id}/edit`}
-                onClick={(e) => e.stopPropagation()}
-                className="p-2 text-gray-400 hover:text-blue-600 transition-colors"
-                title="Edit tender"
-              >
-                <PencilIcon className="h-5 w-5" />
-              </Link>
-              
-              <button
-                onClick={handleDelete}
-                disabled={deleteMutation.isLoading}
-                className="p-2 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50"
-                title="Delete tender"
-              >
-                <TrashIcon className="h-5 w-5" />
-              </button>
-            </div>
-          )}
-          <ChevronRightIcon className="h-5 w-5 text-gray-400 ml-4" />
         </div>
       </Link>
-    </div>
+    </motion.div>
   );
 };
 

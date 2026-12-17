@@ -14,4 +14,10 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
   ],
+  test: {
+    globals:true,
+    environment:'jsdom',
+    setupFiles:'./src/setupTests.js',
+    css:true,
+  }
 })

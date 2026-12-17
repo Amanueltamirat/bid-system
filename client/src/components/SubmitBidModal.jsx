@@ -10,6 +10,8 @@ import {
 import toast from 'react-hot-toast';
 import { API_URL } from '../contexts/AuthContext';
 
+
+
 const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
   const [lineItems, setLineItems] = useState([]);
   const [paymentTerms, setPaymentTerms] = useState('60_DAYS');
@@ -156,7 +158,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
         <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-5 rounded-t-2xl text-center">
+          <div className="bg-linear-to-r from-green-500 to-emerald-600 px-6 py-5 rounded-t-2xl text-center">
             <div className="inline-flex p-3 bg-white/20 rounded-full mb-3">
               <CheckCircleIcon className="h-8 w-8 text-white" />
             </div>
@@ -213,7 +215,7 @@ const SubmitBidModal = ({ isOpen, onClose, tender, onSuccess }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4 rounded-t-2xl sticky top-0 z-10">
+        <div className="bg-linear-to-r from-green-500 to-emerald-600 px-6 py-4 rounded-t-2xl sticky top-0 z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <DocumentTextIcon className="h-6 w-6 text-white mr-3" />

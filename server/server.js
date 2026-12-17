@@ -9,7 +9,7 @@ import cookieParser from 'cookie-parser';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-
+import rateLimit from 'express-rate-limit';
 // ES Module fix for __dirname and __filename
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +33,26 @@ import { createServer } from 'http';
 import { initializeSocket } from './config/socket.js';
 const app = express();
 
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders:true,
+  legacyHeaders: false,
+  message: {
+    success:false,
+    message: 'Too many requests, please try again later. '
+  }
+});
+
+const authLimiter = rateLimit({
+  windowMs:15 * 60 * 1000,
+  max: 40,
+  message: {success: false,
+    message: 'Too many login attempts'
+  }
+})
+
 // Create logs directory if it doesn't exist
 const logsDir = path.join(__dirname, 'logs');
 if (!fs.existsSync(logsDir)) {
@@ -45,6 +65,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
+  'http://127.0.0.1:5173',
   'https://bid-system-client.netlify.app'
 ];
 
@@ -85,8 +106,9 @@ if (process.env.NODE_ENV === 'development') {
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
+app.use('/api', limiter)
+app.use('/api/auth',authLimiter, authRoutes);
+app.use('/api/users',authLimiter, userRoutes);
 app.use('/api/tenders', tenderRoutes);
 app.use('/api/bids', bidRoutes);
 app.use('/api/dashboard', dashboardRoutes);
@@ -120,12 +142,17 @@ app.use((req, res) => {
 
 // Error handler
 app.use((err, req, res, next) => {
-  console.error('Error:', err.message);
-  console.error('Stack:', err.stack);
+  const statusCode = err.statusCode || 500;
+  const message = err.isOperational ? err.message : 'Internal server error';
   
-  res.status(err.statusCode || 500).json({
+  if(process.env.NODE_ENV === 'development') {
+    console.error(err);
+  }
+  
+  res.status(statusCode).json({
     success: false,
-    message: err.message || 'Server Error'
+    message,
+    ...(process.env.NODE_ENV === 'development' && { stack:err.stack})
   });
 });
 
@@ -140,18 +167,28 @@ initializeSocket(httpServer);
 // Change from app.listen to httpServer.listen
 
 
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log('📦 MongoDB Connected');
+// mongoose.connect(process.env.MONGODB_URI)
+//   .then(() => {
+//     console.log('📦 MongoDB Connected');
     
-  httpServer.listen(PORT, () => {
-  console.log(`🏥 Server running on port ${PORT}`);
-  console.log(`🔌 WebSocket ready`);
-});
-  })
-  .catch(err => {
-    console.error('❌ MongoDB connection error:', err.message);
-    process.exit(1);
-  });
+//   httpServer.listen(PORT, () => {
+//   console.log(`🏥 Server running on port ${PORT}`);
+//   console.log(`🔌 WebSocket ready`);
+// });
+//   })
+//   .catch(err => {
+//     console.error('❌ MongoDB connection error:', err.message);
+//     process.exit(1);
+//   });
 
 export default app;
+
+if (process.env.NODE_ENV !== 'test') {
+  mongoose.connect(process.env.MONGODB_URI).then(() => {
+    console.log('📦 MongoDB Connected');
+    httpServer.listen(PORT, () => {
+      console.log(`🏥 Server running on port ${PORT}`);
+      console.log(`🔌 WebSocket ready`);
+    });
+  });
+}

@@ -40,7 +40,8 @@ const userSchema = new mongoose.Schema({
   department: {
     type: String,
     enum: {
-      values: ['PROCUREMENT', 'CARDIOLOGY', 'RADIOLOGY', 'SURGERY', 'EMERGENCY', 'PHARMACY', 'LABORATORY', 'ADMINISTRATION', 'EXTERNAL'],
+      values: ['PROCUREMENT', 'CARDIOLOGY', 'RADIOLOGY', 'SURGERY', 'EMERGENCY', 
+        'PHARMACY', 'LABORATORY', 'ADMINISTRATION', 'EXTERNAL'],
       message: '{VALUE} is not a valid department'
     },
     required: [true, 'Department is required']
@@ -56,7 +57,7 @@ const userSchema = new mongoose.Schema({
   permissions: [{
     type: String,
     enum: ['VIEW_TENDERS', 'CREATE_TENDERS', 'EDIT_TENDERS', 'DELETE_TENDERS', 
-           'EVALUATE_BIDS', 'APPROVE_AWARDS', 'MANAGE_USERS', 'VIEW_REPORTS',
+           'EVALUATE_BIDS', 'APPROVE_AWARDS', 'MANAGE_USERS', 'VIEW_REPORTS','MANAGE_BIDDERS',
            'MANAGE_SETTINGS', 'VIEW_AUDIT_LOGS']
   }],
   isActive: {

@@ -13,7 +13,9 @@ const tenderItemSchema = new mongoose.Schema({
   description: String,
   category: {
     type: String,
-    enum: ['MEDICAL_DEVICE', 'PHARMACEUTICAL', 'SURGICAL_SUPPLY', 'IMPLANT', 'DIAGNOSTIC', 'CONSUMABLE', 'EQUIPMENT', 'GENERAL'],
+    enum: ['MEDICAL_DEVICE', 'PHARMACEUTICAL', 
+      'SURGICAL_SUPPLY', 'IMPLANT', 'DIAGNOSTIC', 
+      'CONSUMABLE', 'EQUIPMENT', 'GENERAL'],
     required: [true, 'Category is required']
   },
   quantity: {
@@ -221,24 +223,68 @@ const tenderSchema = new mongoose.Schema({
     approvedBudget: Number,
     actualSpend: Number
   },
-  awardDetails: {
+
+  // awardDetails: {
+  //   awardedBids: [{
+  //     bid: {
+  //       type: mongoose.Schema.Types.ObjectId,
+  //       ref: 'Bid'
+  //     },
+  //     // items: [{
+  //     //   itemCode: String,
+  //     //   quantity: Number,
+  //     //   unitPrice: Number,
+  //     //   totalPrice: Number
+  //     // }],
+  //         items: [
+  //     {
+  //       itemCode: String,
+  //       itemName: String,
+  //       winner: String,
+  //       unitPrice: Number,
+  //       totalPrice: Number,
+  //       bidId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bid' }
+  //     }
+  //   ],
+  //     awardValue: Number
+  //   }],
+  //   totalAwardValue: Number,
+  //   awardDate: Date,
+  //   contractNumber: String
+  // },
+   awardDetails: {
     awardedBids: [{
       bid: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Bid'
       },
+      bidderName: String,
       items: [{
         itemCode: String,
-        quantity: Number,
+        itemName: String,
+        quantity: Number, 
+        unit: String,     
         unitPrice: Number,
-        totalPrice: Number
+        totalPrice: Number,
+        manufacturer: String, 
+        deliveryDays: Number  
       }],
       awardValue: Number
     }],
     totalAwardValue: Number,
     awardDate: Date,
-    contractNumber: String
+    awardMethod: String, 
+    contractNumber: String,
+    itemWinners: [{
+      itemCode: String,
+      itemName: String,
+      winner: String,
+      unitPrice: Number,
+      totalPrice: Number,
+      bidId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bid' }
+    }]
   },
+
   bidStatistics: {
     totalBids: {
       type: Number,
@@ -359,25 +405,24 @@ tenderSchema.methods.addAuditTrail = function(action, userId, ipAddress, details
 };
 
 // Update bid statistics
-tenderSchema.methods.updateBidStatistics = async function() {
-  const Bid = mongoose.model('Bid');
-  const bids = await Bid.find({ tender: this._id });
+// tenderSchema.methods.updateBidStatistics = async function() {
+//   const Bid = mongoose.model('Bid');
+//   const bids = await Bid.find({ tender: this._id });
   
-  const values = bids.map(b => b.totalBidValue).filter(v => v > 0);
+//   const values = bids.map(b => b.totalBidValue).filter(v => v > 0);
   
-  this.bidStatistics = {
-    totalBids: bids.length,
-    shortlistedBids: bids.filter(b => b.status === 'SHORTLISTED').length,
-    technicalCompliantBids: bids.filter(b => b.technicalScore >= 80).length,
-    lowestBid: values.length > 0 ? Math.min(...values) : 0,
-    highestBid: values.length > 0 ? Math.max(...values) : 0,
-    averageBid: values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0
-  };
+//   this.bidStatistics = {
+//     totalBids: bids.length,
+//     shortlistedBids: bids.filter(b => b.status === 'SHORTLISTED').length,
+//     technicalCompliantBids: bids.filter(b => b.technicalScore >= 80).length,
+//     lowestBid: values.length > 0 ? Math.min(...values) : 0,
+//     highestBid: values.length > 0 ? Math.max(...values) : 0,
+//     averageBid: values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0
+//   };
   
-  return this.save();
-};
+//   return this.save();
+// };
 
-// Add this method to your tenderSchema
 tenderSchema.methods.updateBidStatistics = async function() {
   try {
     const Bid = mongoose.model('Bid');
@@ -407,7 +452,7 @@ tenderSchema.methods.updateBidStatistics = async function() {
   }
 };
 
-// Also add a virtual for bidCount
+
 tenderSchema.virtual('bidCount').get(function() {
   return this.bidStatistics?.totalBids || 0;
 });

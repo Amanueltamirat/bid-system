@@ -1,31 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from 'react-query';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
+  Chart as ChartJS, CategoryScale, LinearScale, PointElement, 
+  LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler
 } from 'chart.js';
-import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import { Line, Doughnut } from 'react-chartjs-2';
 import {
-  DocumentTextIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  CurrencyDollarIcon,
-  ArrowTrendingUpIcon,
-  BuildingOfficeIcon,
-  SparklesIcon,
-  ChevronRightIcon
+  DocumentTextIcon, ClockIcon, CurrencyDollarIcon, ArrowTrendingUpIcon,
+  SparklesIcon, ChevronRightIcon, DocumentArrowDownIcon, CheckCircleIcon
 } from '@heroicons/react/24/outline';
 import { API_URL, useAuth } from '../contexts/AuthContext';
 
@@ -41,40 +26,27 @@ ChartJS.register(
 );
 
 const Dashboard = () => {
-  const { isBidder, isInnerCircle, user } = useAuth();
+  const { isBidder, user } = useAuth();
   const [timeRange, setTimeRange] = useState('month'); 
-  
-
-  const { data, isLoading } = useQuery('dashboard-data', async () => {
-  const [stats, tenders, analytics, insights] = await Promise.all([
-    axios.get('/dashboard/stats'),
-    axios.get('/dashboard/active-tenders?limit=5'),
-    axios.get(`/dashboard/analytics?range=${timeRange}`),
-    axios.get('/ai/dashboard-insights')
-  ]);
-  
-  return { stats: stats.data.data, tenders: tenders.data.data, analytics: analytics.data.data, insights: insights.data.data };
-}, { staleTime: 5 * 60 * 1000 });
 
   // ✅ Helper to get auth header
   const getAuthHeaders = () => ({
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
   });
+
+  // ============================================
+  // DATA FETCHING
+  // ============================================
   const { data: myBids } = useQuery('my-bids', async () => {
-  const res = await axios.get(`${API_URL}/api/bids/my-bids`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-  });
-  return res.data.data || [];
-}, { enabled: isBidder });
+    const res = await axios.get(`${API_URL}/api/bids/my-bids`, getAuthHeaders());
+    return res.data.data || [];
+  }, { enabled: isBidder });
 
-const { data: wonBids } = useQuery('my-won-bids', async () => {
-  const res = await axios.get(`${API_URL}/api/bids/my-won-bids`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-  });
-  return res.data.data || [];
-}, { enabled: isBidder });
+  const { data: wonBids } = useQuery('my-won-bids', async () => {
+    const res = await axios.get(`${API_URL}/api/bids/my-won-bids`, getAuthHeaders());
+    return res.data.data || [];
+  }, { enabled: isBidder });
 
-  // Fetch dashboard stats
   const { data: stats, isLoading: statsLoading } = useQuery(
     'dashboard-stats',
     async () => {
@@ -83,7 +55,6 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
     }
   );
 
-  // Fetch active tenders
   const { data: tenders, isLoading: tendersLoading } = useQuery(
     'active-tenders',
     async () => {
@@ -92,7 +63,6 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
     }
   );
 
-  // Fetch analytics
   const { data: analytics, isLoading: analyticsLoading } = useQuery(
     ['analytics', timeRange],
     async () => {
@@ -101,7 +71,6 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
     }
   );
 
-  // Fetch AI insights
   const { data: aiInsights } = useQuery(
     'ai-insights',
     async () => {
@@ -112,19 +81,34 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
 
   // Show loading only if all main queries are loading
   if (statsLoading && tendersLoading && analyticsLoading) {
-    return <LoadingSpinner />;
+    return <div className="py-20 flex justify-center"><LoadingSpinner /></div>;
   }
 
-  // Chart data
+  // ============================================
+  // CHART CONFIGURATION (chart.js)
+  // ============================================
   const procurementTrendData = {
     labels: analytics?.procurementTrend?.labels || [],
     datasets: [{
       label: 'Procurement Value',
       data: analytics?.procurementTrend?.values || [],
-      borderColor: 'rgb(59, 130, 246)',
-      backgroundColor: 'rgba(59, 130, 246, 0.1)',
+      borderColor: '#3B82F6', // Tailwind Blue 500
+      borderWidth: 3,
+      pointBackgroundColor: '#ffffff',
+      pointBorderColor: '#3B82F6',
+      pointBorderWidth: 2,
+      pointRadius: 4,
+      pointHoverRadius: 6,
       fill: true,
-      tension: 0.4
+      tension: 0.4, // Smooths the line
+      // Gradient fill
+      backgroundColor: (context) => {
+        const ctx = context.chart.ctx;
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(59, 130, 246, 0.2)');
+        gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        return gradient;
+      }
     }]
   };
 
@@ -133,276 +117,299 @@ const { data: wonBids } = useQuery('my-won-bids', async () => {
     datasets: [{
       data: analytics?.departmentDistribution?.values || [],
       backgroundColor: [
-        'rgba(59, 130, 246, 0.8)',
-        'rgba(16, 185, 129, 0.8)',
-        'rgba(245, 158, 11, 0.8)',
-        'rgba(239, 68, 68, 0.8)',
-        'rgba(139, 92, 246, 0.8)',
+        '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6',
       ],
-      borderWidth: 0
+      borderWidth: 0,
+      borderRadius: 5, // Rounds the edges of the donut slices
+      spacing: 4, // Adds gaps between slices
+      hoverOffset: 4
     }]
   };
 
-  const savingsData = {
-    labels: analytics?.savingsData?.labels || [],
-    datasets: [
-      {
-        label: 'Estimated Budget',
-        data: analytics?.savingsData?.budgets || [],
-        backgroundColor: 'rgba(156, 163, 175, 0.8)',
-      },
-      {
-        label: 'Actual Award',
-        data: analytics?.savingsData?.actuals || [],
-        backgroundColor: 'rgba(16, 185, 129, 0.8)',
-      }
-    ]
-  };
-
-
-
+  // ============================================
+  // BIDDER VIEW
+  // ============================================
   if (isBidder) {
-  return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      {/* Welcome */}
-      <div className="bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-8 mb-6">
-        <h1 className="text-3xl font-bold">Welcome, {user?.fullName || 'Bidder'}!</h1>
-        <p className="text-blue-100 mt-2">Here's your bidding overview</p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: 'Total Bids', value: myBids?.length || 0, icon: '📝', color: 'bg-blue-50 text-blue-700' },
-          { label: 'Under Review', value: myBids?.filter(b => b.status === 'SUBMITTED').length || 0, icon: '⏳', color: 'bg-yellow-50 text-yellow-700' },
-          { label: 'Won', value: wonBids?.length || 0, icon: '🏆', color: 'bg-green-50 text-green-700' },
-          { label: 'Available Tenders', value: '...', icon: '📋', color: 'bg-purple-50 text-purple-700' },
-        ].map((stat, i) => (
-          <div key={i} className={`${stat.color} rounded-xl p-5`}>
-            <p className="text-3xl mb-1">{stat.icon}</p>
-            <p className="text-2xl font-bold">{stat.value}</p>
-            <p className="text-sm opacity-75">{stat.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* My Recent Bids */}
-      <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h2 className="text-lg font-semibold mb-4">📝 My Recent Bids</h2>
-        {myBids?.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <p>No bids submitted yet</p>
-            <Link to="/tenders" className="text-blue-600 hover:underline mt-2 inline-block">Browse Available Tenders</Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {myBids?.slice(0, 5).map(bid => (
-              <div key={bid._id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
-                <div>
-                  <p className="font-medium">{bid.tender?.title}</p>
-                  <p className="text-sm text-gray-500">{bid.tender?.tenderNumber} • {bid.tender?.department}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold">${bid.totalBidValue?.toLocaleString()}</p>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    bid.status === 'AWARDED' ? 'bg-green-100 text-green-800' :
-                    bid.status === 'SUBMITTED' ? 'bg-blue-100 text-blue-800' :
-                    bid.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
-                    'bg-gray-100 text-gray-800'
-                  }`}>{bid.status}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Won Tenders */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
-        <h2 className="text-lg font-semibold mb-4">🏆 Won Tenders</h2>
-        {wonBids?.length === 0 ? (
-          <p className="text-gray-500 text-center py-8">No won tenders yet</p>
-        ) : (
-          <div className="space-y-3">
-            {wonBids?.map(bid => (
-              <Link key={bid._id} to={`/tenders/${bid.tender?._id}/winners`} className="block p-4 border rounded-lg hover:bg-green-50 transition-colors">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-green-800">{bid.tender?.title}</p>
-                    <p className="text-sm text-gray-500">{bid.tender?.tenderNumber}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-green-700">${bid.totalBidValue?.toLocaleString()}</p>
-                    <p className="text-xs text-green-600">{bid.lineItems?.length} items awarded</p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">
-                Welcome back, {user?.fullName || 'User'}
-              </h1>
-              <p className="text-gray-500 mt-1">
-                Here's what's happening with procurement today
-              </p>
-            </div>
-            <div className="flex items-center space-x-1">
-              <select
-                value={timeRange}
-                onChange={(e) => setTimeRange(e.target.value)}
-                className="px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 w-[42%]"
-              >
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-                <option value="quarter">This Quarter</option>
-                <option value="year">This Year</option>
-              </select>
-              <Link
-                to="/reports"
-                className=" px-2 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                Generate Report
-              </Link>
-            </div>
+    return (
+      <div className="space-y-6 md:space-y-8 pb-10">
+        {/* Premium Hero Banner */}
+        <div className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 rounded-3xl p-6 md:p-10 shadow-2xl shadow-blue-900/20 text-white">
+          <div className="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-0 left-0 -mb-16 -ml-16 w-48 h-48 bg-blue-400 opacity-20 rounded-full blur-2xl"></div>
+          <div className="relative z-10">
+            <h1 className="text-2xl md:text-4xl font-bold tracking-tight mb-2">
+              Welcome, {user?.fullName?.split(' ')[0] || 'Bidder'}! 👋
+            </h1>
+            <p className="text-blue-100 text-sm md:text-lg">
+              Here is your bidding overview for today.
+            </p>
           </div>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats Grid */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
-        >
-          <StatCard
-            title="Active Tenders"
-            value={stats?.activeTenders || 0}
-            icon={<DocumentTextIcon className="h-4 w-6" />}
-            trend={stats?.tenderTrend || 0}
-            color="blue"
-          />
-          <StatCard
-            title="Under Evaluation"
-            value={stats?.underEvaluation || 0}
-            icon={<ClockIcon className="h-4 w-6" />}
-            trend={stats?.evaluationTrend || 0}
-            color="yellow"
-          />
-          <StatCard
-            title="Total Procurement Value"
-            value={`$${(stats?.totalValue || 0).toLocaleString()}`}
-            icon={<CurrencyDollarIcon className="h-4 w-6" />}
-            trend={stats?.valueTrend || 0}
-            color="green"
-          />
-          <StatCard
-            title="Cost Savings"
-            value={`$${(stats?.savings || 0).toLocaleString()}`}
-            icon={<ArrowTrendingUpIcon className="h-4 w-6" />}
-            trend={stats?.savingsTrend || 0}
-            color="purple"
-          />
-        </motion.div>
-
-        {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="lg:col-span-2 bg-white rounded-xl shadow-sm p-6"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Procurement Trend</h3>
-              <span className="text-sm text-gray-500">Last {timeRange}</span>
-            </div>
-            <div className="h-80">
-              <Line data={procurementTrendData} options={{
-                responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { callback: (value) => `$${value.toLocaleString()}` } } }
-              }} />
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="bg-white rounded-xl shadow-sm p-6"
-          >
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">By Department</h3>
-            <div className="h-64">
-              <Doughnut data={departmentDistributionData} options={{
-                responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } }
-              }} />
-            </div>
-          </motion.div>
+        {/* Bidder Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6">
+          {[
+            { label: 'Total Bids', value: myBids?.length || 0, icon: <DocumentTextIcon className="h-6 w-6" />, color: 'blue' },
+            { label: 'Under Review', value: myBids?.filter(b => b.status === 'SUBMITTED').length || 0, icon: <ClockIcon className="h-6 w-6" />, color: 'yellow' },
+            { label: 'Won', value: wonBids?.length || 0, icon: <CheckCircleIcon className="h-6 w-6" />, color: 'green' },
+            { label: 'Available Tenders', value: '...', icon: <SparklesIcon className="h-6 w-6" />, color: 'purple' },
+          ].map((stat, i) => (
+            <StatCard key={i} title={stat.label} value={stat.value} icon={stat.icon} color={stat.color} />
+          ))}
         </div>
 
-        {/* Savings Comparison */}
-        {/* <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl shadow-sm p-6 mb-8">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Cost Savings Analysis</h3>
-          <div className="h-80">
-            <Bar data={savingsData} options={{
-              responsive: true, maintainAspectRatio: false,
-              plugins: { legend: { position: 'top' } },
-              scales: { y: { beginAtZero: true, ticks: { callback: (value) => `$${value.toLocaleString()}` } } }
-            }} />
-          </div>
-        </motion.div> */}
-
-        {/* Bottom Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl shadow-sm p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Active Tenders</h3>
-              <Link to="/tenders" className="text-sm text-blue-600 hover:text-blue-700 flex items-center">
-                View All <ChevronRightIcon className="h-4 w-4 ml-1" />
-              </Link>
+          {/* My Recent Bids */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <DocumentTextIcon className="h-5 w-5 text-blue-500" /> My Recent Bids
+              </h2>
             </div>
-            <div className="space-y-3">
-              {tenders?.length > 0 ? tenders.map((tender) => (
-                <Link key={tender._id} to={`/tenders/${tender._id}`} className="block p-4 border rounded-lg hover:bg-gray-50 transition-colors">
-                  <div className="flex items-center justify-between">
+            
+            {myBids?.length === 0 ? (
+              <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                <p className="text-sm font-medium text-slate-500">No bids submitted yet</p>
+                <Link to="/tenders" className="text-sm font-semibold text-blue-600 hover:text-blue-700 mt-2 inline-block">Browse Available Tenders</Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {myBids?.slice(0, 5).map(bid => (
+                  <div key={bid._id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors gap-3">
                     <div>
-                      <div className="font-medium text-gray-900">{tender.title}</div>
-                      <div className="text-sm text-gray-500 mt-1">{tender.tenderNumber} • {tender.department}</div>
+                      <p className="font-semibold text-slate-800">{bid.tender?.title}</p>
+                      <p className="text-xs font-medium text-slate-500 mt-1">{bid.tender?.tenderNumber} • {bid.tender?.department}</p>
                     </div>
-                    <div className="text-right">
-                      <div className="text-sm font-medium text-gray-900">{tender.bidCount || 0} Bids</div>
+                    <div className="text-left sm:text-right shrink-0">
+                      <p className="font-bold text-slate-800">${bid.totalBidValue?.toLocaleString()}</p>
+                      <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 mt-1 rounded-md ring-1 ring-inset ${
+                        bid.status === 'AWARDED' ? 'bg-emerald-50 text-emerald-700 ring-emerald-500/20' :
+                        bid.status === 'SUBMITTED' ? 'bg-blue-50 text-blue-700 ring-blue-500/20' :
+                        bid.status === 'REJECTED' ? 'bg-red-50 text-red-700 ring-red-500/20' :
+                        'bg-slate-100 text-slate-600 ring-slate-500/20'
+                      }`}>{bid.status}</span>
                     </div>
                   </div>
-                </Link>
-              )) : (
-                <p className="text-gray-500 text-center py-4">No active tenders</p>
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <AIInsightWidget insights={aiInsights} />
+          {/* Won Tenders */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <CheckCircleIcon className="h-5 w-5 text-emerald-500" /> Won Tenders
+              </h2>
+            </div>
+            {wonBids?.length === 0 ? (
+              <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                <p className="text-sm font-medium text-slate-500">No won tenders yet</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {wonBids?.map(bid => (
+                  <Link key={bid._id} to={`/tenders/${bid.tender?._id}/winners`} className="block p-4 border border-emerald-100 rounded-xl bg-emerald-50/30 hover:bg-emerald-50 transition-colors group">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-emerald-800 group-hover:text-emerald-900">{bid.tender?.title}</p>
+                        <p className="text-xs font-medium text-emerald-600 mt-1">{bid.tender?.tenderNumber}</p>
+                      </div>
+                      <div className="text-left sm:text-right shrink-0">
+                        <p className="font-bold text-emerald-700">${bid.totalBidValue?.toLocaleString()}</p>
+                        <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mt-1">{bid.lineItems?.length} items awarded</p>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </motion.div>
         </div>
+      </div>
+    );
+  }
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mt-8">
-          <RecentActivity />
+  // ============================================
+  // ADMIN / INNER CIRCLE VIEW
+  // ============================================
+  return (
+    <div className="space-y-6 md:space-y-8 pb-10">
+      
+      {/* Premium Hero Banner */}
+      <div className="relative overflow-hidden bg-linear-to-r from-blue-700 via-blue-600 to-indigo-700 rounded-3xl p-6 md:p-10 shadow-2xl shadow-blue-900/20 text-white">
+        <div className="absolute top-0 right-0 -mt-16 -mr-16 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-0 -mb-16 -ml-16 w-48 h-48 bg-blue-400 opacity-20 rounded-full blur-2xl"></div>
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <h1 className="text-2xl md:text-4xl font-bold tracking-tight mb-2">
+              Welcome back, {user?.fullName?.split(' ')[0] || 'User'}
+            </h1>
+            <p className="text-blue-100 text-sm md:text-lg">
+              Here is what's happening with hospital procurement today.
+            </p>
+          </div>
+          
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <select
+              value={timeRange}
+              onChange={(e) => setTimeRange(e.target.value)}
+              className="w-full sm:w-auto bg-white/10 border border-white/20 text-white text-sm font-medium rounded-xl px-4 py-2.5 outline-none cursor-pointer hover:bg-white/20 transition-colors backdrop-blur-md"
+            >
+              <option className="text-slate-900" value="week">This Week</option>
+              <option className="text-slate-900" value="month">This Month</option>
+              <option className="text-slate-900" value="quarter">This Quarter</option>
+              <option className="text-slate-900" value="year">This Year</option>
+            </select>
+            <Link
+              to="/reports"
+              className="w-full sm:w-auto justify-center bg-white text-blue-700 hover:bg-blue-50 px-6 py-2.5 rounded-xl font-semibold shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
+            >
+              <DocumentArrowDownIcon className="h-5 w-5" />
+              Generate Report
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6"
+      >
+        <StatCard title="Active Tenders" value={stats?.activeTenders || 0} icon={<DocumentTextIcon className="h-6 w-6" />} trend={stats?.tenderTrend || 0} color="blue" />
+        <StatCard title="Under Evaluation" value={stats?.underEvaluation || 0} icon={<ClockIcon className="h-6 w-6" />} trend={stats?.evaluationTrend || 0} color="yellow" />
+        <StatCard title="Total Procurement Value" value={`$${(stats?.totalValue || 0).toLocaleString()}`} icon={<CurrencyDollarIcon className="h-6 w-6" />} trend={stats?.valueTrend || 0} color="green" />
+        <StatCard title="Cost Savings" value={`$${(stats?.savings || 0).toLocaleString()}`} icon={<ArrowTrendingUpIcon className="h-6 w-6" />} trend={stats?.savingsTrend || 0} color="purple" />
+      </motion.div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Procurement Trend */}
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/60 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-bold text-slate-800">Procurement Trend</h3>
+            <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-lg">Last {timeRange}</span>
+          </div>
+          <div className="h-80">
+            <Line 
+              data={procurementTrendData} 
+              options={{
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: { 
+                  legend: { display: false },
+                  tooltip: {
+                    backgroundColor: '#0F172A', // slate-900
+                    titleFont: { size: 13, family: 'Inter' },
+                    bodyFont: { size: 14, family: 'Inter', weight: 'bold' },
+                    padding: 12,
+                    cornerRadius: 8,
+                    displayColors: false,
+                  }
+                },
+                scales: { 
+                  x: { 
+                    grid: { display: false }, // Hide vertical grid lines
+                    border: { display: false }
+                  },
+                  y: { 
+                    beginAtZero: true, 
+                    border: { display: false },
+                    grid: { color: '#E2E8F0', drawTicks: false },
+                    ticks: { callback: (value) => `$${value.toLocaleString()}`, padding: 10 } 
+                  } 
+                }
+              }} 
+            />
+          </div>
+        </motion.div>
+
+        {/* Department Distribution */}
+        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6">
+          <h3 className="text-lg font-bold text-slate-800 mb-6">By Department</h3>
+          <div className="h-64 relative">
+            <Doughnut 
+              data={departmentDistributionData} 
+              options={{
+                responsive: true, 
+                maintainAspectRatio: false,
+                cutout: '75%', // Makes it a donut
+                plugins: { 
+                  legend: { 
+                    position: 'bottom',
+                    labels: {
+                      usePointStyle: true,
+                      pointStyle: 'circle',
+                      padding: 20,
+                      font: { size: 12, family: 'Inter' }
+                    }
+                  },
+                  tooltip: {
+                    backgroundColor: '#0F172A',
+                    padding: 12,
+                    cornerRadius: 8,
+                  }
+                }
+              }} 
+            />
+            {/* Center Text for Donut */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-[-30px]">
+              <span className="text-2xl font-black text-slate-800">
+                {analytics?.departmentDistribution?.values?.reduce((a, b) => a + b, 0) || 0}
+              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
+            </div>
+          </div>
         </motion.div>
       </div>
+
+      {/* Bottom Grid (Active Tenders & AI Insights) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        {/* Active Tenders */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)] p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-bold text-slate-800">Active Tenders</h3>
+            <Link to="/tenders" className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center transition-colors">
+              View All <ChevronRightIcon className="h-4 w-4 ml-1" />
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {tenders?.length > 0 ? tenders.map((tender) => (
+              <Link key={tender._id} to={`/tenders/${tender._id}`} className="block p-4 border border-slate-100 rounded-xl hover:bg-slate-50 hover:border-blue-200 transition-all group">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{tender.title}</div>
+                    <div className="text-xs font-medium text-slate-500 mt-1">{tender.tenderNumber} • {tender.department}</div>
+                  </div>
+                  <div className="text-left sm:text-right shrink-0">
+                    <div className="text-sm font-bold text-slate-800">{tender.bidCount || 0} Bids</div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">Received</div>
+                  </div>
+                </div>
+              </Link>
+            )) : (
+              <p className="text-sm font-medium text-slate-500 text-center py-8">No active tenders</p>
+            )}
+          </div>
+        </motion.div>
+
+        {/* AI Insights */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+          <AIInsightWidget insights={aiInsights} />
+        </motion.div>
+      </div>
+
+      {/* Recent Activity */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <RecentActivity />
+      </motion.div>
     </div>
   );
 };
 
-export default Dashboard;
+export default Dashboard; 

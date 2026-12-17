@@ -169,18 +169,18 @@ export const publishTender = async (req, res) => {
     }
 
     // ✅ Try to send notifications, but don't fail if it doesn't work
-    // let notificationResult = { notified: 0, message: 'Notifications not sent' };
+    let notificationResult = { notified: 0, message: 'Notifications not sent' };
     
-    // try {
-    //   const result = await notificationService.notifyBiddersNewTender(id);
-    //   if (result) {
-    //     notificationResult = result;
-    //   }
-    //   console.log('📧 Notification result:', notificationResult);
-    // } catch (notifError) {
-    //   console.error('⚠️ Notification failed (tender still published):', notifError.message);
-    //   // Don't fail the publish - just log the error
-    // }
+    try {
+      const result = await notificationService.notifyBiddersNewTender(id);
+      if (result) {
+        notificationResult = result;
+      }
+      console.log('📧 Notification result:', notificationResult);
+    } catch (notifError) {
+      console.error('⚠️ Notification failed (tender still published):', notifError.message);
+      // Don't fail the publish - just log the error
+    }
 
     res.json({
       success: true,

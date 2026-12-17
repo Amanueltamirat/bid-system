@@ -25,6 +25,8 @@ import SubmitBidModal from '../components/SubmitBidModal';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+
+
 const TenderDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -610,7 +612,7 @@ const TenderDetail = () => {
       </div>
 
       {/* Modals (internal only) */}
-      <ConfirmDialog isOpen={showPublishDialog} onClose={() => setShowPublishDialog(false)} onConfirm={() => publishMutation.mutate()} title="Publish Tender" message="Are you sure?" confirmText="Publish" confirmColor="blue" />
+      <ConfirmDialog isOpen={showPublishDialog} onClose={() => setShowPublishDialog(false)} onConfirm={() => publishMutation.mutate()} title="Publish Tender" message="Are you sure?" confirmText="Publish" confirmColor="blue"  onClick={()=>window.location.reload()}/>
       <ConfirmDialog isOpen={showCancelDialog} onClose={() => setShowCancelDialog(false)} onConfirm={(reason) => cancelMutation.mutate(reason)} title="Cancel Tender" message="Reason:" confirmText="Cancel Tender" confirmColor="red" showReasonInput />
 
       {showAwardDialog && (

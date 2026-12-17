@@ -7,6 +7,8 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "seed": "nodemon seeds/seed.js",
+    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --watchAll --detectOpenHandles",
+    "test:coverage": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --coverage" ,
     "seed:destroy": "node seeds/seed.js --destroy",
     "seed:fresh": "node seeds/seed.js --destroy"
   },
@@ -37,6 +39,10 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "cross-env": "^10.1.0",
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.4.0",
+    "nodemon": "^3.0.1",
+    "supertest": "^7.3.2"
   }
 }
